@@ -81,6 +81,47 @@ Next.js 16 App Router on Vercel · React 19 · plain CSS · Zustand · pnpm
 
 ---
 
+## Screening room — "Como o Wi-Fi foi inventado"
+
+`/wifi` is a finished short documentary made **with the studio's own language**:
+ten prompts, ten generated stills, a pt-BR narration, and a local renderer that
+composes them into an MP4. It needs no platform key — the film is already in the
+repo and plays from `public/wifi/`. The studio topbar links to it.
+
+| Path | What it holds |
+| --- | --- |
+| `src/wifi/storyboard.json` | One source of truth: chapters, narration, prompts, sources |
+| `src/wifi/timeline.json` | Generated in/out points and caption cues for the UI |
+| `content/wifi/audio/` | The ten narration clips |
+| `public/wifi/scenes/` | One 16:9 still per chapter (also the chapter thumbnails) |
+| `public/wifi/*.mp4, poster.jpg, legendas.vtt` | The deliverable |
+| `scripts/wifi-video/render.py` | Compositor: Pillow + NumPy + ffmpeg |
+
+The storyboard is read by both TypeScript (`src/wifi/data.ts`) and the Python
+renderer, so the page, the captions and the film can never drift apart. The
+renderer uses `imageio-ffmpeg`'s bundled ffmpeg — nothing is installed
+system-wide — and follows the studio palette (`#0a0a0b` ground, `#d1fe17`
+accent, Inter) with Ken Burns motion, chapter typography, burned-in captions and
+a quiet synthesised audio bed.
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r scripts/wifi-video/requirements.txt
+pnpm video:wifi            # or: .venv/bin/python scripts/wifi-video/render.py
+```
+
+Captions are burned into the frames (so a downloaded MP4 still reads) and also
+written as `legendas.vtt` for reuse. Sources and the full transcript are listed
+on the page.
+
+**Direct download:** `/wifi/download` serves the MP4 with
+`Content-Disposition: attachment` and passes `Range` through to the static
+asset, so the link can be shared, copied from the screening room and resumed
+after an interrupted transfer. It proxies the same-origin asset instead of
+reading `public/` from disk, which keeps it working on Vercel.
+
+---
+
 ## Architecture
 
 Each generate is one object: `{ model, prompt, media, settings }`.

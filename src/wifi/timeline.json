@@ -1,0 +1,243 @@
+{
+  "duration": 174.042,
+  "fps": 24,
+  "width": 1280,
+  "height": 720,
+  "scenes": [
+    {
+      "id": "01",
+      "start": 0.0,
+      "end": 13.03,
+      "voiceStart": 1.8,
+      "voiceEnd": 12.03,
+      "captions": [
+        {
+          "start": 1.8,
+          "end": 4.715,
+          "text": "Você conecta o celular à internet sem um único fio."
+        },
+        {
+          "start": 4.715,
+          "end": 8.029,
+          "text": "Parece mágica, mas o Wi-Fi não teve um inventor solitário."
+        },
+        {
+          "start": 8.029,
+          "end": 12.03,
+          "text": "Ele nasceu do encontro de ideias separadas por mais de cinquenta anos."
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "start": 13.03,
+      "end": 31.78,
+      "voiceStart": 13.83,
+      "voiceEnd": 30.78,
+      "captions": [
+        {
+          "start": 13.83,
+          "end": 21.769,
+          "text": "Em 1942, a atriz Hedy Lamarr e o compositor George Antheil patentearam um sistema que saltava entre frequências"
+        },
+        {
+          "start": 21.769,
+          "end": 25.13,
+          "text": "para impedir que um torpedo fosse interceptado."
+        },
+        {
+          "start": 25.13,
+          "end": 30.78,
+          "text": "Era o espectro espalhado: uma ancestral da ideia, não uma peça direta do Wi-Fi."
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "start": 31.78,
+      "end": 50.85,
+      "voiceStart": 32.58,
+      "voiceEnd": 49.85,
+      "captions": [
+        {
+          "start": 32.58,
+          "end": 40.329,
+          "text": "Em 1971, no Havaí, Norman Abramson ligou computadores de ilhas diferentes por rádio, em pequenos pacotes."
+        },
+        {
+          "start": 40.329,
+          "end": 44.167,
+          "text": "Se dois pacotes colidiam, o sistema tentava de novo."
+        },
+        {
+          "start": 44.167,
+          "end": 49.85,
+          "text": "Essa regra simples mostrou que muitos aparelhos podiam dividir o mesmo canal."
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "start": 50.85,
+      "end": 67.36,
+      "voiceStart": 51.65,
+      "voiceEnd": 66.36,
+      "captions": [
+        {
+          "start": 51.65,
+          "end": 60.299,
+          "text": "O empurrão decisivo veio em 1985, quando a FCC americana liberou a faixa de dois vírgula quatro gigahertz para uso sem licença,"
+        },
+        {
+          "start": 60.299,
+          "end": 62.887,
+          "text": "a mesma dos fornos de micro-ondas."
+        },
+        {
+          "start": 62.887,
+          "end": 66.36,
+          "text": "De repente, qualquer fabricante podia experimentar."
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "start": 67.36,
+      "end": 84.19,
+      "voiceStart": 68.16,
+      "voiceEnd": 83.19,
+      "captions": [
+        {
+          "start": 68.16,
+          "end": 75.118,
+          "text": "Em 1990, a NCR e a AT&T lançaram na Holanda o WaveLAN, uma rede sem fio para caixas de supermercado."
+        },
+        {
+          "start": 75.118,
+          "end": 83.19,
+          "text": "No ano seguinte, o engenheiro Vic Hayes passou a comandar o comitê que reuniria propostas rivais em um único padrão."
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "start": 84.19,
+      "end": 102.3,
+      "voiceStart": 84.99,
+      "voiceEnd": 101.3,
+      "captions": [
+        {
+          "start": 84.99,
+          "end": 92.548,
+          "text": "Enquanto isso, na Austrália, o radioastrônomo John O'Sullivan e sua equipe no CSIRO enfrentavam o problema do eco:"
+        },
+        {
+          "start": 92.548,
+          "end": 96.261,
+          "text": "ondas que ricocheteiam nas paredes e embaralham o sinal."
+        },
+        {
+          "start": 96.261,
+          "end": 101.3,
+          "text": "A solução veio da astronomia, com um chip de transformada rápida de Fourier."
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "start": 102.3,
+      "end": 121.69,
+      "voiceStart": 103.1,
+      "voiceEnd": 120.69,
+      "captions": [
+        {
+          "start": 103.1,
+          "end": 110.764,
+          "text": "Em junho de 1997, o IEEE publicou a norma oitocentos e dois, ponto onze: um ou dois megabits por segundo,"
+        },
+        {
+          "start": 110.764,
+          "end": 113.829,
+          "text": "na faixa de dois vírgula quatro gigahertz."
+        },
+        {
+          "start": 113.829,
+          "end": 120.69,
+          "text": "Pouco para hoje, mas, pela primeira vez, aparelhos de fabricantes diferentes podiam conversar."
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "start": 121.69,
+      "end": 138.84,
+      "voiceStart": 122.49,
+      "voiceEnd": 137.84,
+      "captions": [
+        {
+          "start": 122.49,
+          "end": 127.92,
+          "text": "Em 1999 chegaram o padrão mais rápido, de onze megabits, e a Aliança Wi-Fi,"
+        },
+        {
+          "start": 127.92,
+          "end": 131.323,
+          "text": "que certificava a compatibilidade entre marcas."
+        },
+        {
+          "start": 131.323,
+          "end": 135.089,
+          "text": "A agência Interbrand criou o nome: rimava com hi-fi."
+        },
+        {
+          "start": 135.089,
+          "end": 137.84,
+          "text": "Não era sigla de nada, era uma marca."
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "start": 138.84,
+      "end": 156.63,
+      "voiceStart": 139.64,
+      "voiceEnd": 155.63,
+      "captions": [
+        {
+          "start": 139.64,
+          "end": 146.797,
+          "text": "Veio então a explosão: as gerações seguintes, o Wi-Fi 6 e o Wi-Fi 7, até bilhões de aparelhos."
+        },
+        {
+          "start": 146.797,
+          "end": 155.63,
+          "text": "A patente australiana, concedida em 1996, rendeu ao CSIRO mais de quatrocentos milhões de dólares em licenciamentos."
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "start": 156.63,
+      "end": 174.02,
+      "voiceStart": 157.43,
+      "voiceEnd": 170.22,
+      "captions": [
+        {
+          "start": 157.43,
+          "end": 160.029,
+          "text": "Então, quem inventou o Wi-Fi?"
+        },
+        {
+          "start": 160.029,
+          "end": 167.347,
+          "text": "Um espectro livre, pacotes de rádio, um padrão aberto, um chip vindo da astronomia e um nome bem escolhido."
+        },
+        {
+          "start": 167.347,
+          "end": 170.22,
+          "text": "Nenhum gênio sozinho: uma rede de pessoas."
+        }
+      ]
+    }
+  ]
+}

@@ -31,7 +31,15 @@ export const STUDIO_BG = "#0a0a0b";
    the alt text — the root would take it from an opengraph-image.alt.txt while
    every route that overrides `openGraph` took it from here. One asset, one
    declaration, one alt. */
-export const OG_IMAGE = {
+export type OGImage = {
+  url: string;
+  width: number;
+  height: number;
+  type: string;
+  alt: string;
+};
+
+export const OG_IMAGE: OGImage = {
   url: "/og.png",
   width: 1200,
   height: 630,
@@ -46,10 +54,12 @@ export function openGraphFor({
   path,
   title = SITE_TITLE,
   description = SITE_DESCRIPTION,
+  image = OG_IMAGE,
 }: {
   path: string;
   title?: string;
   description?: string;
+  image?: OGImage;
 }) {
   return {
     type: "website" as const,
@@ -58,7 +68,7 @@ export function openGraphFor({
     url: path,
     title,
     description,
-    images: [OG_IMAGE],
+    images: [image],
   };
 }
 

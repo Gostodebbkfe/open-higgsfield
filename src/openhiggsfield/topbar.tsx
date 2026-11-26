@@ -124,6 +124,16 @@ export function Topbar({
           whether one is held and opens the modal that sets it — and its lamp is
           the studio's liveness, the one place accent moves. */}
       <div className="ohf-bar ohf-enter-1">
+        {/* A finished run, not another control: the screening room is a plain
+            link so it works before any key is configured. */}
+        <a
+          className="ohf-film-link"
+          href="/wifi"
+          title="Assistir: Como o Wi-Fi foi inventado"
+        >
+          <VideoIcon />
+          <span>Documentário</span>
+        </a>
         <button
           type="button"
           className="ohf-key"

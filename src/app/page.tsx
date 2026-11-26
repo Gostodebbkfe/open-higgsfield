@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 
 import { OpenHiggsfieldApp } from "@/openhiggsfield/openhiggsfield-app";
 
 import "@/openhiggsfield/openhiggsfield.css";
 
-const inter = Inter({
-  subsets: ["latin"],
+/* Self-hosted Inter: the same variable font the /wifi film is rendered with.
+   Keeping it in the repo removes a build-time fetch from Google Fonts, so the
+   studio and the screening room build identically offline. */
+const inter = localFont({
+  src: "../../public/wifi/Inter.ttf",
   variable: "--font-ohf-inter",
+  weight: "100 900",
   display: "swap",
 });
 
