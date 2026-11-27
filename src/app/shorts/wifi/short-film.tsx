@@ -117,6 +117,7 @@ export function ShortFilm() {
                   <span className="sh-step-phase">{chapter.phase}</span>
                   <strong>{chapter.title}</strong>
                   <span className="sh-step-analogy">{chapter.analogy}</span>
+                  <span className="sh-step-fact">{chapter.fact}</span>
                 </span>
               </button>
             </li>
@@ -139,7 +140,16 @@ export function ShortFilm() {
                 <button type="button" onClick={() => seek(chapter.voiceStart)}>
                   {formatTime(chapter.voiceStart)} · {chapter.phase}
                 </button>
-                <p>{chapter.narration}</p>
+                <div className="sh-dialogue">
+                  {(chapter.lines ?? []).map((line) => (
+                    <p key={`${chapter.id}-${line.start}`}>
+                      <span data-voice={line.voice}>
+                        {line.voice === "host" ? "Explicador" : "Curioso"}
+                      </span>
+                      {line.text}
+                    </p>
+                  ))}
+                </div>
               </li>
             ))}
           </ol>

@@ -7,7 +7,7 @@
   "width": 1080,
   "height": 1920,
   "fps": 30,
-  "technique": "Aprendizagem por analogia com andaimamento: pergunta → uma ideia por cena com analogia → trilha de palavras-chave acumulativa → recapitulação com pergunta de recuperação ativa.",
+  "technique": "Diálogo socrático em duas vozes: uma pergunta e outra explica com analogias concretas. Uma ideia por cena, trilha de conceitos que acende aos poucos, fatos numéricos na tela e uma pergunta de recuperação ativa no fim.",
   "accent": "#d1fe17",
   "background": "#0a0a0b",
   "keywords": ["ONDAS", "PACOTES", "PISTAS", "PADRÃO"],
@@ -17,60 +17,82 @@
       "phase": "PERGUNTA",
       "title": "Sem nenhum fio?",
       "analogy": "Como um vídeo chega ao seu celular?",
+      "fact": "3 ideias · 90 segundos",
       "geometry": "wave",
       "image": "01-pergunta.jpg",
-      "audio": "01.mp3",
-      "narration": "Como um vídeo atravessa a sala sem nenhum fio? Não é mágica: são três ideias simples. Vamos montar uma por uma, em noventa segundos."
+      "narration": "Como um vídeo atravessa a sala sem nenhum fio? Não é mágica: são três ideias. Noventa segundos e você entende. Três? Tô dentro.",
+      "lines": [
+        { "voice": "host", "audio": "01a.mp3", "text": "Como um vídeo atravessa a sala sem nenhum fio? Não é mágica: são três ideias. Noventa segundos e você entende." },
+        { "voice": "learner", "audio": "01b.mp3", "text": "Três? Tô dentro." }
+      ]
     },
     {
       "id": "02",
       "phase": "IDEIA 1",
       "title": "Ondas de rádio",
       "analogy": "Analogia: sua voz atravessando o ar",
+      "fact": "2,4 GHz = 2,4 bilhões de oscilações por segundo",
       "geometry": "wave",
       "image": "02-ondas.jpg",
-      "audio": "02.mp3",
-      "narration": "Ideia um: o roteador não manda cabos, manda ondas de rádio. Pense na sua voz atravessando o ar, só que em dois vírgula quatro gigahertz, bilhões de oscilações por segundo."
+      "narration": "Primeira: o roteador solta ondas de rádio. Pense na sua voz no ar, só que em dois vírgula quatro gigahertz, bilhões de vezes por segundo. Tipo gritar pro celular?",
+      "lines": [
+        { "voice": "host", "audio": "02a.mp3", "text": "Primeira: o roteador solta ondas de rádio. Pense na sua voz no ar, só que em dois vírgula quatro gigahertz, bilhões de vezes por segundo." },
+        { "voice": "learner", "audio": "02b.mp3", "text": "Tipo gritar pro celular?" }
+      ]
     },
     {
       "id": "03",
       "phase": "IDEIA 2",
       "title": "Dados em pacotes",
       "analogy": "Analogia: uma carta em muitos envelopes",
+      "fact": "1 vídeo → milhares de pacotes",
       "geometry": "packets",
       "image": "03-pacotes.jpg",
-      "audio": "03.mp3",
-      "narration": "Ideia dois: o vídeo não viaja inteiro. Ele é cortado em pacotes, como uma carta longa dividida em envelopes, cada um levando o endereço do seu celular."
+      "narration": "Segunda: o vídeo não vai inteiro. Vira pacotes, como uma carta longa em muitos envelopes. Se um se perde, o sistema pede outro.",
+      "lines": [
+        { "voice": "host", "audio": "03a.mp3", "text": "Segunda: o vídeo não vai inteiro. Vira pacotes, como uma carta longa em muitos envelopes. Se um se perde, o sistema pede outro." }
+      ]
     },
     {
       "id": "04",
       "phase": "IDEIA 3",
       "title": "O eco e as pistas",
       "analogy": "Analogia: várias faixas numa estrada",
+      "fact": "O eco cria várias cópias do mesmo sinal",
       "geometry": "lanes",
       "image": "04-pistas.jpg",
-      "audio": "04.mp3",
-      "narration": "Ideia três: a onda bate na parede, no sofá, em você, e volta. Esse eco embaralha os dados. A solução é abrir várias pistas paralelas de frequência."
+      "narration": "Terceira: a onda bate na parede e volta. Esse eco embaralha tudo. Então o sinal abre várias pistas paralelas, como faixas de estrada.",
+      "lines": [
+        { "voice": "host", "audio": "04a.mp3", "text": "Terceira: a onda bate na parede e volta. Esse eco embaralha tudo. Então o sinal abre várias pistas paralelas, como faixas de estrada." }
+      ]
     },
     {
       "id": "05",
       "phase": "O ACORDO",
       "title": "Um idioma só",
       "analogy": "IEEE 802.11 · interoperabilidade",
+      "fact": "1997: fabricantes diferentes, mesma regra",
       "geometry": "nodes",
       "image": "05-padrao.jpg",
-      "audio": "05.mp3",
-      "narration": "E o acordo que fecha tudo: cada aparelho segue o padrão oitocentos e dois, ponto onze. Marcas diferentes falando o mesmo idioma. Foi isso que criou o Wi-Fi."
+      "narration": "E o acordo: cada aparelho segue o padrão oitocentos e dois, ponto onze. Marcas diferentes, o mesmo idioma. Foi isso que criou o Wi-Fi.",
+      "lines": [
+        { "voice": "host", "audio": "05a.mp3", "text": "E o acordo: cada aparelho segue o padrão oitocentos e dois, ponto onze. Marcas diferentes, o mesmo idioma. Foi isso que criou o Wi-Fi." }
+      ]
     },
     {
       "id": "06",
       "phase": "FIXAÇÃO",
       "title": "Agora responda",
       "analogy": "Por que o sinal não cai quando você anda?",
+      "fact": "Recapitule em voz alta: fixa melhor",
       "geometry": "recap",
       "image": "06-recap.jpg",
-      "audio": "06.mp3",
-      "narration": "Recapitulando: ondas, pacotes e pistas paralelas, todos no mesmo idioma. Agora responda, sem olhar: por que o sinal não cai quando você anda pela casa? Porque os pacotes encontram outro caminho.",
+      "narration": "Recapitulando: ondas, pacotes e pistas no mesmo idioma. Agora, sem olhar: por que o sinal não cai quando você anda pela casa? Porque os pacotes acham outro caminho? Isso. Agora você entendeu o Wi-Fi.",
+      "lines": [
+        { "voice": "host", "audio": "06a.mp3", "text": "Recapitulando: ondas, pacotes e pistas no mesmo idioma. Agora, sem olhar: por que o sinal não cai quando você anda pela casa?" },
+        { "voice": "learner", "audio": "06b.mp3", "text": "Porque os pacotes acham outro caminho?" },
+        { "voice": "host", "audio": "06c.mp3", "text": "Isso. Agora você entendeu o Wi-Fi." }
+      ],
       "quiz": {
         "label": "RESPOSTA",
         "answer": "Os pacotes encontram outro caminho."

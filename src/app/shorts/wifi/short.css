@@ -105,6 +105,7 @@
 .sh-step-phase { color: var(--sh-accent); font-size: 11px; font-weight: 650; letter-spacing: 0.1em; }
 .sh-step-body strong { font-size: 15px; font-weight: 600; }
 .sh-step-analogy { color: var(--sh-tx3); font-size: 12.5px; line-height: 1.4; }
+.sh-step-fact { color: var(--sh-accent); font-size: 12px; line-height: 1.4; }
 
 .sh-script li {
   display: flex; gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--sh-line);
@@ -115,6 +116,15 @@
 }
 .sh-script li > button:hover { color: var(--sh-accent); }
 .sh-script p { margin: 0; color: var(--sh-tx2); font-size: 14px; line-height: 1.65; }
+.sh-dialogue { flex: 1; }
+.sh-dialogue p { margin: 0 0 10px; }
+.sh-dialogue p span {
+  display: inline-block; margin-right: 10px; padding: 2px 8px;
+  border: 1px solid var(--sh-line); border-radius: 6px;
+  color: var(--sh-tx3); font-size: 10.5px; font-weight: 650;
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
+.sh-dialogue p span[data-voice="host"] { color: var(--sh-accent); border-color: rgba(209,254,23,0.4); }
 
 .sh-foot {
   margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--sh-line);

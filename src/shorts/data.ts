@@ -9,9 +9,9 @@ export type Scene = {
   phase: string;
   title: string;
   analogy: string;
+  fact: string;
   geometry: string;
   image: string;
-  audio: string;
   narration: string;
   quiz?: { label: string; answer: string };
 };
@@ -23,6 +23,7 @@ export type Timing = {
   end: number;
   voiceStart: number;
   voiceEnd: number;
+  lines?: { voice: string; text: string; start: number; end: number }[];
   captions: { start: number; end: number; text: string }[];
 };
 

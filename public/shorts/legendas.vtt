@@ -1,79 +1,88 @@
 WEBVTT
 
-00:00:01.100 --> 00:00:03.906
+00:00:00.850 --> 00:00:04.922
 Como um vídeo atravessa a sala sem nenhum fio?
 
-00:00:03.906 --> 00:00:06.223
-Não é mágica: são três ideias simples.
+00:00:04.922 --> 00:00:07.577
+Não é mágica: são três ideias.
 
-00:00:06.223 --> 00:00:07.748
-Vamos montar uma por uma,
+00:00:07.577 --> 00:00:10.410
+Noventa segundos e você entende.
 
-00:00:07.748 --> 00:00:09.090
-em noventa segundos.
+00:00:10.690 --> 00:00:11.485
+Três?
 
-00:00:13.390 --> 00:00:15.925
-Ideia um: o roteador não manda cabos,
+00:00:11.485 --> 00:00:12.280
+Tô dentro.
 
-00:00:15.925 --> 00:00:17.432
-manda ondas de rádio.
+00:00:14.630 --> 00:00:17.890
+Primeira: o roteador solta ondas de rádio.
 
-00:00:17.432 --> 00:00:19.830
-Pense na sua voz atravessando o ar,
+00:00:17.890 --> 00:00:19.675
+Pense na sua voz no ar,
 
-00:00:19.830 --> 00:00:22.571
+00:00:19.675 --> 00:00:22.779
 só que em dois vírgula quatro gigahertz,
 
-00:00:22.571 --> 00:00:24.900
-bilhões de oscilações por segundo.
+00:00:22.779 --> 00:00:25.030
+bilhões de vezes por segundo.
 
-00:00:29.200 --> 00:00:31.662
-Ideia dois: o vídeo não viaja inteiro.
+00:00:25.310 --> 00:00:27.220
+Tipo gritar pro celular?
 
-00:00:31.662 --> 00:00:33.282
-Ele é cortado em pacotes,
+00:00:29.570 --> 00:00:32.179
+Segunda: o vídeo não vai inteiro.
 
-00:00:33.282 --> 00:00:36.069
-como uma carta longa dividida em envelopes,
+00:00:32.179 --> 00:00:35.105
+Vira pacotes, como uma carta longa em
 
-00:00:36.069 --> 00:00:38.790
-cada um levando o endereço do seu celular.
+00:00:35.105 --> 00:00:36.844
+muitos envelopes.
 
-00:00:43.090 --> 00:00:47.452
-Ideia três: a onda bate na parede, no sofá, em você, e volta.
+00:00:36.844 --> 00:00:39.770
+Se um se perde, o sistema pede outro.
 
-00:00:47.452 --> 00:00:49.455
-Esse eco embaralha os dados.
+00:00:42.120 --> 00:00:45.455
+Terceira: a onda bate na parede e volta.
 
-00:00:49.455 --> 00:00:52.387
-A solução é abrir várias pistas paralelas
+00:00:45.455 --> 00:00:47.457
+Esse eco embaralha tudo.
 
-00:00:52.387 --> 00:00:53.960
-de frequência.
+00:00:47.457 --> 00:00:51.042
+Então o sinal abre várias pistas paralelas,
 
-00:00:58.260 --> 00:00:59.944
-E o acordo que fecha tudo:
+00:00:51.042 --> 00:00:52.960
+como faixas de estrada.
 
-00:00:59.944 --> 00:01:03.766
-cada aparelho segue o padrão oitocentos e dois, ponto onze.
+00:00:55.310 --> 00:00:58.632
+E o acordo: cada aparelho segue o padrão
 
-00:01:03.766 --> 00:01:06.421
-Marcas diferentes falando o mesmo idioma.
+00:00:58.632 --> 00:01:01.124
+oitocentos e dois, ponto onze.
 
-00:01:06.421 --> 00:01:08.170
+00:01:01.124 --> 00:01:03.948
+Marcas diferentes, o mesmo idioma.
+
+00:01:03.948 --> 00:01:06.190
 Foi isso que criou o Wi-Fi.
 
-00:01:12.470 --> 00:01:15.768
-Recapitulando: ondas, pacotes e pistas paralelas,
+00:01:08.540 --> 00:01:10.672
+Recapitulando: ondas,
 
-00:01:15.768 --> 00:01:17.249
-todos no mesmo idioma.
+00:01:10.672 --> 00:01:13.870
+pacotes e pistas no mesmo idioma.
 
-00:01:17.249 --> 00:01:19.000
-Agora responda, sem olhar:
+00:01:13.870 --> 00:01:17.843
+Agora, sem olhar: por que o sinal não cai
 
-00:01:19.000 --> 00:01:22.433
-por que o sinal não cai quando você anda pela casa?
+00:01:17.843 --> 00:01:20.460
+quando você anda pela casa?
 
-00:01:22.433 --> 00:01:25.260
-Porque os pacotes encontram outro caminho.
+00:01:20.740 --> 00:01:23.290
+Porque os pacotes acham outro caminho?
+
+00:01:23.570 --> 00:01:25.207
+Isso.
+
+00:01:25.207 --> 00:01:27.290
+Agora você entendeu o Wi-Fi.
