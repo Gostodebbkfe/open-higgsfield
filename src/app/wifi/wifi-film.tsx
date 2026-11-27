@@ -144,7 +144,7 @@ export function WifiFilm() {
             Legendas .vtt
           </a>
           <a className="wifi-quiet" href="/shorts/wifi">
-            Short de 90 s
+            A invenção em 90 s
           </a>
           <span className="wifi-actions-note">As legendas já estão gravadas no vídeo.</span>
         </div>

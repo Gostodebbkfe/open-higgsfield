@@ -13,7 +13,7 @@ export type Scene = {
   geometry: string;
   image: string;
   narration: string;
-  quiz?: { label: string; answer: string };
+  quiz?: { label: string; question: string; answer: string };
 };
 
 export type Timing = {

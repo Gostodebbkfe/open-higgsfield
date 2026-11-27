@@ -157,7 +157,7 @@ export function ShortFilm() {
       </section>
 
       <footer className="sh-foot">
-        <p>Geometria 3D projetada, legendas cinéticas e fixação por recuperação ativa. Sem marcas de texto nos fotogramas.</p>
+        <p>Linha do tempo de 1971 a 1999, em diálogo: cinco marcos, fichas de data, geometria 3D projetada e recuperação ativa. Sem marcas de texto nos fotogramas.</p>
         <ul>
           {film.sources.map((source) => (
             <li key={source.url}>

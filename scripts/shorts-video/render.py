@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Render "Wi-Fi em 90 segundos" — organic, dialogued YouTube Short.
+"""Render "A invenção do Wi-Fi em 90 segundos" — dialogued YouTube Short.
 
-Two voices talk to each other instead of one synthetic narrator. Motion is
-fluid rather than mechanical: curved 3D ribbons with eased rotation, breathing
-scale, drifting particles, a camera push on every cut, sliding type and kinetic
-captions synced to each spoken line. Concrete facts on screen support the
-analogies. No studio, tool, model or agent name appears in any frame.
+Two voices reconstruct the invention as a timeline: ALOHAnet (1971), the FCC's
+unlicensed ISM bands (1985), CSIRO's FFT patent (1996), IEEE 802.11 (1997) and
+the Wi-Fi Alliance name/certification (1999). Motion is fluid rather than
+mechanical: curved 3D ribbons with eased rotation, breathing scale, drifting
+particles, a camera push on every cut, sliding type and kinetic captions synced
+to each spoken line. Date cards and an accumulating concept trail support the
+story. No studio, tool, model or agent name appears in any frame.
+
+Narration MP3s in content/shorts/audio are pre-timed (leading/trailing silence
+trimmed, 1.16x tempo) so the two-voice dialogue fits exactly ninety seconds.
 
 Usage:
   .venv/bin/python scripts/shorts-video/render.py
@@ -40,10 +45,10 @@ W, H, FPS = 1080, 1920, 30
 SR = 48000
 TOTAL = 90.0
 TOTAL_FRAMES = int(TOTAL * FPS)  # 2700 — exactly ninety seconds
-LEAD = 0.85                     # beat before the first line
-GAP = 0.28                      # conversational pause between turns
-TAIL = 1.50                     # fixation beat after the last line
-FADE = 0.14                     # quick dip on each cut
+LEAD = 0.55                     # beat before the first line
+GAP = 0.22                      # conversational pause between turns
+TAIL = 1.10                     # fixation beat after the last line
+FADE = 0.12                     # quick dip on each cut
 BIG_SCALE = 1.22
 
 GROUND = (10, 10, 11)
@@ -432,9 +437,9 @@ def build() -> None:
         lengths = [len(v) / SR for v in voices]
         speech_total = sum(lengths) + GAP * (len(files) - len(scenes))
         used = speech_total + len(scenes) * LEAD + (len(scenes) - 1) * TAIL
-        if TOTAL - used >= 1.2 or speed >= 1.18:
+        if TOTAL - used >= 1.2 or speed >= 1.02:
             break
-        speed = min(1.18, speed + 0.04)
+        speed = min(1.02, speed + 0.02)
 
     planned, cursor, vi = [], 0.0, 0
     for i, scene in enumerate(scenes):
@@ -463,9 +468,10 @@ def build() -> None:
         cursor += duration
     assert abs(cursor - TOTAL) < 0.001, cursor
 
+    # Five historical concepts light up after the opening question.
     reveal_times = [p["spans"][0]["start"] +
                     0.35 * (p["spans"][0]["end"] - p["spans"][0]["start"])
-                    for p in planned[1:5]]
+                    for p in planned[1:]]
 
     cues: list[dict] = []
     for p in planned:
@@ -533,8 +539,15 @@ def build() -> None:
         crop = big.crop((round(x), round(y), round(x + cw), round(y + ch)))
         frame = crop.resize((W, H), Image.Resampling.BILINEAR).convert("RGB")
 
-        quiz_time = (p["index"] == len(planned) - 1 and t > p["voice_end"] + 0.20)
-        three_d = draw_3d(local, p["scene"]["geometry"], 0.30 if quiz_time else 1.0)
+        last = p["index"] == len(planned) - 1
+        first_line = p["spans"][0]
+        learner_line = p["spans"][1] if len(p["spans"]) > 1 else first_line
+        question_at = first_line["start"] + 0.55 * (first_line["end"] - first_line["start"])
+        answer_at = learner_line["start"] - 0.10
+        show_question = last and question_at <= t < answer_at
+        show_answer = last and t >= answer_at
+        card_time = show_question or show_answer
+        three_d = draw_3d(local, p["scene"]["geometry"], 0.30 if card_time else 1.0)
         frame.paste(three_d, (0, 0), three_d)
         frame.paste(overlay, (0, 0), overlay)
 
@@ -560,7 +573,9 @@ def build() -> None:
 
         d = ImageDraw.Draw(frame)
         draw_keywords(d, t, reveal_times, keywords)
-        if quiz_time:
+        if show_question:
+            draw_quiz(d, {"label": "PERGUNTA", "answer": p["scene"]["quiz"]["question"]})
+        elif show_answer:
             draw_quiz(d, p["scene"]["quiz"])
         d.rectangle([0, H - 7, W, H - 3], fill=(42, 44, 40))
         d.rectangle([0, H - 7, round(W * (t / TOTAL)), H - 3], fill=ACCENT)
@@ -577,7 +592,7 @@ def build() -> None:
     frame_at(3.0).save(OUT_DIR / "poster.jpg", "JPEG", quality=90, optimize=True)
 
     if os.environ.get("SHORTS_SMOKE"):
-        for t in (3.0, 20.0, 47.0, 70.0, 88.5):
+        for t in (3.0, 20.0, 47.0, 70.0, 78.0, 88.5):
             frame_at(t).save(f"/tmp/organic-{int(t * 10)}.png")
         wav_path.unlink(missing_ok=True)
         print("smoke frames written to /tmp/organic-*.png")
