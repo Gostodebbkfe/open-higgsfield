@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "brand": "node scripts/build-brand-assets.mjs",
-    "video:wifi": "python3 scripts/wifi-video/render.py"
+    "video:wifi": "python3 scripts/wifi-video/render.py",
+    "video:shorts": "python3 scripts/shorts-video/render.py"
   },
   "dependencies": {
     "@tanstack/react-virtual": "^3.14.10",

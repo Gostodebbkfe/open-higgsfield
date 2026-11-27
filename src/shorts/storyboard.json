@@ -1,0 +1,86 @@
+{
+  "id": "wifi-90s-short",
+  "title": "Wi-Fi em 90 segundos",
+  "format": "YouTube Shorts",
+  "language": "pt-BR",
+  "duration": 90,
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "technique": "Aprendizagem por analogia com andaimamento: pergunta → uma ideia por cena com analogia → trilha de palavras-chave acumulativa → recapitulação com pergunta de recuperação ativa.",
+  "accent": "#d1fe17",
+  "background": "#0a0a0b",
+  "keywords": ["ONDAS", "PACOTES", "PISTAS", "PADRÃO"],
+  "scenes": [
+    {
+      "id": "01",
+      "phase": "PERGUNTA",
+      "title": "Sem nenhum fio?",
+      "analogy": "Como um vídeo chega ao seu celular?",
+      "geometry": "wave",
+      "image": "01-pergunta.jpg",
+      "audio": "01.mp3",
+      "narration": "Como um vídeo atravessa a sala sem nenhum fio? Não é mágica: são três ideias simples. Vamos montar uma por uma, em noventa segundos."
+    },
+    {
+      "id": "02",
+      "phase": "IDEIA 1",
+      "title": "Ondas de rádio",
+      "analogy": "Analogia: sua voz atravessando o ar",
+      "geometry": "wave",
+      "image": "02-ondas.jpg",
+      "audio": "02.mp3",
+      "narration": "Ideia um: o roteador não manda cabos, manda ondas de rádio. Pense na sua voz atravessando o ar, só que em dois vírgula quatro gigahertz, bilhões de oscilações por segundo."
+    },
+    {
+      "id": "03",
+      "phase": "IDEIA 2",
+      "title": "Dados em pacotes",
+      "analogy": "Analogia: uma carta em muitos envelopes",
+      "geometry": "packets",
+      "image": "03-pacotes.jpg",
+      "audio": "03.mp3",
+      "narration": "Ideia dois: o vídeo não viaja inteiro. Ele é cortado em pacotes, como uma carta longa dividida em envelopes, cada um levando o endereço do seu celular."
+    },
+    {
+      "id": "04",
+      "phase": "IDEIA 3",
+      "title": "O eco e as pistas",
+      "analogy": "Analogia: várias faixas numa estrada",
+      "geometry": "lanes",
+      "image": "04-pistas.jpg",
+      "audio": "04.mp3",
+      "narration": "Ideia três: a onda bate na parede, no sofá, em você, e volta. Esse eco embaralha os dados. A solução é abrir várias pistas paralelas de frequência."
+    },
+    {
+      "id": "05",
+      "phase": "O ACORDO",
+      "title": "Um idioma só",
+      "analogy": "IEEE 802.11 · interoperabilidade",
+      "geometry": "nodes",
+      "image": "05-padrao.jpg",
+      "audio": "05.mp3",
+      "narration": "E o acordo que fecha tudo: cada aparelho segue o padrão oitocentos e dois, ponto onze. Marcas diferentes falando o mesmo idioma. Foi isso que criou o Wi-Fi."
+    },
+    {
+      "id": "06",
+      "phase": "FIXAÇÃO",
+      "title": "Agora responda",
+      "analogy": "Por que o sinal não cai quando você anda?",
+      "geometry": "recap",
+      "image": "06-recap.jpg",
+      "audio": "06.mp3",
+      "narration": "Recapitulando: ondas, pacotes e pistas paralelas, todos no mesmo idioma. Agora responda, sem olhar: por que o sinal não cai quando você anda pela casa? Porque os pacotes encontram outro caminho.",
+      "quiz": {
+        "label": "RESPOSTA",
+        "answer": "Os pacotes encontram outro caminho."
+      }
+    }
+  ],
+  "sources": [
+    { "label": "IEEE 802.11 — a norma e suas emendas", "url": "https://en.wikipedia.org/wiki/IEEE_802.11" },
+    { "label": "Wi-Fi — visão geral", "url": "https://en.wikipedia.org/wiki/Wi-Fi" },
+    { "label": "John O'Sullivan e a patente do CSIRO (multipath / FFT)", "url": "https://en.wikipedia.org/wiki/John_O%27Sullivan_(engineer)" },
+    { "label": "ALOHAnet — pacotes por rádio", "url": "https://en.wikipedia.org/wiki/ALOHAnet" }
+  ]
+}

@@ -1,0 +1,198 @@
+{
+  "duration": 90.0,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "scenes": [
+    {
+      "id": "01",
+      "phase": "PERGUNTA",
+      "start": 0.0,
+      "end": 12.29,
+      "voiceStart": 1.1,
+      "voiceEnd": 9.09,
+      "captions": [
+        {
+          "start": 1.1,
+          "end": 3.906,
+          "text": "Como um vídeo atravessa a sala sem nenhum fio?"
+        },
+        {
+          "start": 3.906,
+          "end": 6.223,
+          "text": "Não é mágica: são três ideias simples."
+        },
+        {
+          "start": 6.223,
+          "end": 7.748,
+          "text": "Vamos montar uma por uma,"
+        },
+        {
+          "start": 7.748,
+          "end": 9.09,
+          "text": "em noventa segundos."
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "phase": "IDEIA 1",
+      "start": 12.29,
+      "end": 28.1,
+      "voiceStart": 13.39,
+      "voiceEnd": 24.9,
+      "captions": [
+        {
+          "start": 13.39,
+          "end": 15.925,
+          "text": "Ideia um: o roteador não manda cabos,"
+        },
+        {
+          "start": 15.925,
+          "end": 17.432,
+          "text": "manda ondas de rádio."
+        },
+        {
+          "start": 17.432,
+          "end": 19.83,
+          "text": "Pense na sua voz atravessando o ar,"
+        },
+        {
+          "start": 19.83,
+          "end": 22.571,
+          "text": "só que em dois vírgula quatro gigahertz,"
+        },
+        {
+          "start": 22.571,
+          "end": 24.9,
+          "text": "bilhões de oscilações por segundo."
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "phase": "IDEIA 2",
+      "start": 28.1,
+      "end": 41.99,
+      "voiceStart": 29.2,
+      "voiceEnd": 38.79,
+      "captions": [
+        {
+          "start": 29.2,
+          "end": 31.662,
+          "text": "Ideia dois: o vídeo não viaja inteiro."
+        },
+        {
+          "start": 31.662,
+          "end": 33.282,
+          "text": "Ele é cortado em pacotes,"
+        },
+        {
+          "start": 33.282,
+          "end": 36.069,
+          "text": "como uma carta longa dividida em envelopes,"
+        },
+        {
+          "start": 36.069,
+          "end": 38.79,
+          "text": "cada um levando o endereço do seu celular."
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "phase": "IDEIA 3",
+      "start": 41.99,
+      "end": 57.16,
+      "voiceStart": 43.09,
+      "voiceEnd": 53.96,
+      "captions": [
+        {
+          "start": 43.09,
+          "end": 47.452,
+          "text": "Ideia três: a onda bate na parede, no sofá, em você, e volta."
+        },
+        {
+          "start": 47.452,
+          "end": 49.455,
+          "text": "Esse eco embaralha os dados."
+        },
+        {
+          "start": 49.455,
+          "end": 52.387,
+          "text": "A solução é abrir várias pistas paralelas"
+        },
+        {
+          "start": 52.387,
+          "end": 53.96,
+          "text": "de frequência."
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "phase": "O ACORDO",
+      "start": 57.16,
+      "end": 71.37,
+      "voiceStart": 58.26,
+      "voiceEnd": 68.17,
+      "captions": [
+        {
+          "start": 58.26,
+          "end": 59.944,
+          "text": "E o acordo que fecha tudo:"
+        },
+        {
+          "start": 59.944,
+          "end": 63.766,
+          "text": "cada aparelho segue o padrão oitocentos e dois, ponto onze."
+        },
+        {
+          "start": 63.766,
+          "end": 66.421,
+          "text": "Marcas diferentes falando o mesmo idioma."
+        },
+        {
+          "start": 66.421,
+          "end": 68.17,
+          "text": "Foi isso que criou o Wi-Fi."
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "phase": "FIXAÇÃO",
+      "start": 71.37,
+      "end": 90.0,
+      "voiceStart": 72.47,
+      "voiceEnd": 85.26,
+      "captions": [
+        {
+          "start": 72.47,
+          "end": 75.768,
+          "text": "Recapitulando: ondas, pacotes e pistas paralelas,"
+        },
+        {
+          "start": 75.768,
+          "end": 77.249,
+          "text": "todos no mesmo idioma."
+        },
+        {
+          "start": 77.249,
+          "end": 79.0,
+          "text": "Agora responda, sem olhar:"
+        },
+        {
+          "start": 79.0,
+          "end": 82.433,
+          "text": "por que o sinal não cai quando você anda pela casa?"
+        },
+        {
+          "start": 82.433,
+          "end": 85.26,
+          "text": "Porque os pacotes encontram outro caminho."
+        }
+      ]
+    }
+  ]
+}
