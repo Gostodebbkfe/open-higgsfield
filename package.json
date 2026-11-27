@@ -10,7 +10,8 @@
     "video:wifi": "python3 scripts/wifi-video/render.py",
     "video:shorts": "python3 scripts/shorts-video/render.py",
     "video:saci": "python3 scripts/saci-video/render.py",
-    "video:kwid": "bash scripts/kwid-video/render.sh"
+    "video:kwid": "bash scripts/kwid-video/render.sh",
+    "video:kwid:generate": "node scripts/kwid-video/generate.mjs"
   },
   "dependencies": {
     "@tanstack/react-virtual": "^3.14.10",
