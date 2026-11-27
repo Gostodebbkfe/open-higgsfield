@@ -493,6 +493,11 @@
 .ohf-film-link:hover svg {
   color: var(--accent);
 }
+.ohf-film-link.ohf-saci-link {
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  padding-left: 12px;
+}
 
 /* ---------- platform lamp ---------- */
 

@@ -134,6 +134,14 @@ export function Topbar({
           <VideoIcon />
           <span>Documentário</span>
         </a>
+        <a
+          className="ohf-film-link ohf-saci-link"
+          href="/saci"
+          title="Assistir: A história do Saci em paper cutout"
+        >
+          <VideoIcon />
+          <span>Saci</span>
+        </a>
         <button
           type="button"
           className="ohf-key"

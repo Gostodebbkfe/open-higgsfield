@@ -8,7 +8,8 @@
     "start": "next start",
     "brand": "node scripts/build-brand-assets.mjs",
     "video:wifi": "python3 scripts/wifi-video/render.py",
-    "video:shorts": "python3 scripts/shorts-video/render.py"
+    "video:shorts": "python3 scripts/shorts-video/render.py",
+    "video:saci": "python3 scripts/saci-video/render.py"
   },
   "dependencies": {
     "@tanstack/react-virtual": "^3.14.10",
