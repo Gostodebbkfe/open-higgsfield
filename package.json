@@ -9,7 +9,8 @@
     "brand": "node scripts/build-brand-assets.mjs",
     "video:wifi": "python3 scripts/wifi-video/render.py",
     "video:shorts": "python3 scripts/shorts-video/render.py",
-    "video:saci": "python3 scripts/saci-video/render.py"
+    "video:saci": "python3 scripts/saci-video/render.py",
+    "video:kwid": "bash scripts/kwid-video/render.sh"
   },
   "dependencies": {
     "@tanstack/react-virtual": "^3.14.10",

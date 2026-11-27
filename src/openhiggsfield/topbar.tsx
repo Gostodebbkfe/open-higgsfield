@@ -142,6 +142,14 @@ export function Topbar({
           <VideoIcon />
           <span>Saci</span>
         </a>
+        <a
+          className="ohf-film-link ohf-kwid-link"
+          href="/kwid"
+          title="Assistir: Como funciona o motor do Kwid em 10 segundos"
+        >
+          <VideoIcon />
+          <span>Kwid</span>
+        </a>
         <button
           type="button"
           className="ohf-key"

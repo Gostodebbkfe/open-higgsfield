@@ -10,5 +10,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/wifi`, lastModified, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE_URL}/shorts/wifi`, lastModified, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE_URL}/saci`, lastModified, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${SITE_URL}/kwid`, lastModified, changeFrequency: "monthly", priority: 0.7 },
   ];
 }

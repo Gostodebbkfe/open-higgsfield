@@ -1,0 +1,39 @@
+{
+  "sample_rate": 48000,
+  "duration": 10.0,
+  "method": "4 clipes voice-01 com atempo=1.4; limites de voz medidos por energia RMS > -45 dBFS; concatenação por amostras",
+  "lead": 0.25,
+  "gap": 0.1,
+  "tail": 1.7,
+  "phrases": [
+    {
+      "id": "p1",
+      "start": 0.25,
+      "end": 1.21,
+      "text": "No motor do Kwid,",
+      "duration": 0.96
+    },
+    {
+      "id": "p2",
+      "start": 1.31,
+      "end": 3.9,
+      "text": "três pistões movimentam o virabrequim pelas bielas.",
+      "duration": 2.59
+    },
+    {
+      "id": "p3",
+      "start": 4.0,
+      "end": 6.21,
+      "text": "A corrente mantém os comandos sincronizados,",
+      "duration": 2.21
+    },
+    {
+      "id": "p4",
+      "start": 6.31,
+      "end": 8.3,
+      "text": "abrindo as válvulas no momento certo.",
+      "duration": 1.99
+    }
+  ],
+  "full_text": "No motor do Kwid, três pistões movimentam o virabrequim pelas bielas. A corrente mantém os comandos sincronizados, abrindo as válvulas no momento certo."
+}
