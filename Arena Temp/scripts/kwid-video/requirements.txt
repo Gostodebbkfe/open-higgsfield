@@ -1,0 +1,4 @@
+bpy==5.0.1
+imageio-ffmpeg
+numpy
+pillow

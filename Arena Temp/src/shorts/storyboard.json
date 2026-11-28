@@ -1,0 +1,115 @@
+{
+  "id": "wifi-90s-short",
+  "title": "A invenção do Wi-Fi",
+  "format": "YouTube Shorts",
+  "language": "pt-BR",
+  "duration": 90,
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "technique": "Linha do tempo dialogada em duas vozes: uma pergunta sobre a autoria, cinco marcos históricos com analogia e ficha de data, uma trilha de conceitos que acende aos poucos e uma pergunta de recuperação ativa no fim.",
+  "accent": "#d1fe17",
+  "background": "#0a0a0b",
+  "keywords": ["ALOHA", "ISM", "FFT", "802.11", "WI-FI"],
+  "scenes": [
+    {
+      "id": "01",
+      "phase": "PERGUNTA",
+      "title": "Quem inventou?",
+      "analogy": "A resposta é uma linha do tempo, não um nome",
+      "fact": "5 marcos · 1971 → 1999",
+      "geometry": "recap",
+      "image": "01-pergunta.jpg",
+      "narration": "Quem inventou o Wi-Fi? Ninguém sozinho: cinco marcos, de 1971 a 1999. Vamos pela linha do tempo? Cinco? Eu achava que era um só.",
+      "lines": [
+        { "voice": "host", "audio": "01a.mp3", "text": "Quem inventou o Wi-Fi? Ninguém sozinho: cinco marcos, de 1971 a 1999. Vamos pela linha do tempo?" },
+        { "voice": "learner", "audio": "01b.mp3", "text": "Cinco? Eu achava que era um só." }
+      ]
+    },
+    {
+      "id": "02",
+      "phase": "MARCO 1",
+      "title": "1971 · Pacotes pelo ar",
+      "analogy": "Ilhas trocando envelopes pelo rádio",
+      "fact": "1971 · ALOHAnet · Norman Abramson",
+      "geometry": "packets",
+      "image": "02-aloha.jpg",
+      "narration": "1971, Havaí: a ALOHAnet ligou ilhas por rádio. Mandava pacotes; se colidiam, reenviava. Pacotes antes do Wi-Fi?",
+      "lines": [
+        { "voice": "host", "audio": "02a.mp3", "text": "1971, Havaí: a ALOHAnet ligou ilhas por rádio. Mandava pacotes; se colidiam, reenviava." },
+        { "voice": "learner", "audio": "02b.mp3", "text": "Pacotes antes do Wi-Fi?" }
+      ]
+    },
+    {
+      "id": "03",
+      "phase": "MARCO 2",
+      "title": "1985 · Faixa livre",
+      "analogy": "Uma faixa pública de rádio",
+      "fact": "1985 · FCC · bandas ISM 2,4 GHz",
+      "geometry": "wave",
+      "image": "03-ism.jpg",
+      "narration": "1985: a FCC liberou as bandas ISM sem licença, a dois vírgula quatro gigahertz, a faixa do micro-ondas. Qualquer um podia experimentar.",
+      "lines": [
+        { "voice": "host", "audio": "03a.mp3", "text": "1985: a FCC liberou as bandas ISM sem licença, a dois vírgula quatro gigahertz, a faixa do micro-ondas. Qualquer um podia experimentar." }
+      ]
+    },
+    {
+      "id": "04",
+      "phase": "MARCO 3",
+      "title": "1996 · Domar o eco",
+      "analogy": "Ecos separados em pistas paralelas",
+      "fact": "1996 · CSIRO · FFT / John O'Sullivan",
+      "geometry": "lanes",
+      "image": "04-fft.jpg",
+      "narration": "Faltava o eco. O CSIRO usou a FFT dos radiotelescópios e separou os reflexos em pistas paralelas. Patente de 1996.",
+      "lines": [
+        { "voice": "host", "audio": "04a.mp3", "text": "Faltava o eco. O CSIRO usou a FFT dos radiotelescópios e separou os reflexos em pistas paralelas. Patente de 1996." }
+      ]
+    },
+    {
+      "id": "05",
+      "phase": "MARCO 4",
+      "title": "1997 · O idioma comum",
+      "analogy": "Marcas diferentes, mesmo idioma",
+      "fact": "1997 · IEEE 802.11 · Vic Hayes",
+      "geometry": "nodes",
+      "image": "05-80211.jpg",
+      "narration": "Em 1997, Vic Hayes reuniu o IEEE. O WaveLAN da NCR e da AT&T já voava, mas cada marca falava um dialeto. O 802.11 virou o idioma comum.",
+      "lines": [
+        { "voice": "host", "audio": "05a.mp3", "text": "Em 1997, Vic Hayes reuniu o IEEE. O WaveLAN da NCR e da AT&T já voava, mas cada marca falava um dialeto. O 802.11 virou o idioma comum." }
+      ]
+    },
+    {
+      "id": "06",
+      "phase": "MARCO 5",
+      "title": "1999 · Nasce o Wi-Fi",
+      "analogy": "Recuperação ativa: responda antes da resposta",
+      "fact": "1999 · Wi-Fi Alliance · certificação",
+      "geometry": "recap",
+      "image": "06-wifi.jpg",
+      "narration": "1999: a Aliança batizou e certificou tudo como Wi-Fi, rima com hi-fi, não é sigla. Recapitule: pacotes, ISM, FFT e 802.11. Por que ninguém inventou sozinho? Foi uma soma de descobertas? Isso. Ciência, regra e acordo. Essa é a invenção do Wi-Fi.",
+      "lines": [
+        { "voice": "host", "audio": "06a.mp3", "text": "1999: a Aliança batizou e certificou tudo como Wi-Fi, rima com hi-fi, não é sigla. Recapitule: pacotes, ISM, FFT e 802.11. Por que ninguém inventou sozinho?" },
+        { "voice": "learner", "audio": "06b.mp3", "text": "Foi uma soma de descobertas?" },
+        { "voice": "host", "audio": "06c.mp3", "text": "Isso. Ciência, regra e acordo. Essa é a invenção do Wi-Fi." }
+      ],
+      "quiz": {
+        "label": "RESPOSTA",
+        "question": "Por que ninguém inventou sozinho?",
+        "answer": "Ciência, regra e acordo — não uma pessoa só."
+      }
+    }
+  ],
+  "sources": [
+    { "label": "Wi-Fi — visão geral e cronologia", "url": "https://en.wikipedia.org/wiki/Wi-Fi" },
+    { "label": "IEEE 802.11 — a norma de 1997", "url": "https://en.wikipedia.org/wiki/IEEE_802.11" },
+    { "label": "ALOHAnet — rede de pacotes por rádio, 1971", "url": "https://en.wikipedia.org/wiki/ALOHAnet" },
+    { "label": "Vic Hayes — a coordenação do 802.11", "url": "https://en.wikipedia.org/wiki/Vic_Hayes" },
+    { "label": "John O'Sullivan e a patente do CSIRO", "url": "https://en.wikipedia.org/wiki/John_O%27Sullivan_(engineer)" },
+    { "label": "ABC Science — a equipe australiana e o multipath", "url": "https://www.abc.net.au/science/archive/articles/2009/10/14/2714042.htm" },
+    { "label": "PC World Australia — royalties da patente do CSIRO", "url": "https://www.pcworld.idg.com.au/article/322485/csiro_nets_200m_windfall_from_wi-fi_patent/" },
+    { "label": "CableFree — a história do Wi-Fi de 1971 a hoje", "url": "https://www.cablefree.net/history-of-wifi-technology/" },
+    { "label": "Rework — linha do tempo do Wi-Fi (FCC, 1985)", "url": "https://resources.rework.com/libraries/history-of-internet/history-of-wifi" },
+    { "label": "Wi-Fi Alliance — nome e certificação, 1999", "url": "https://en.wikipedia.org/wiki/Wi-Fi_Alliance" }
+  ]
+}

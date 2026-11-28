@@ -1,0 +1,149 @@
+{
+  "id": "como-o-wifi-foi-inventado",
+  "title": "Como o Wi-Fi foi inventado",
+  "subtitle": "Uma invenção sem um único inventor",
+  "synopsis": "Um documentário curto em dez capítulos sobre as ideias que se encontraram para criar o Wi-Fi: o espectro livre, os pacotes de rádio, a patente australiana, o padrão IEEE 802.11 e a marca que colou.",
+  "language": "pt-BR",
+  "year": 2026,
+  "accent": "#d1fe17",
+  "background": "#0a0a0b",
+  "credits": [
+    "Roteiro e pesquisa: OpenHiggsfield AI",
+    "Imagens: geradas a partir de um prompt por capítulo",
+    "Narração: voz sintetizada em pt-BR",
+    "Composição e render: scripts/wifi-video/render.py"
+  ],
+  "scenes": [
+    {
+      "id": "01",
+      "chapter": "Abertura",
+      "year": "HOJE",
+      "title": "Como o Wi-Fi foi inventado",
+      "kicker": "Uma invenção sem um único inventor",
+      "fact": "10 capítulos · 1942 a hoje",
+      "image": "01-abertura.jpg",
+      "audio": "01.mp3",
+      "narration": "Você conecta o celular à internet sem um único fio. Parece mágica, mas o Wi-Fi não teve um inventor solitário. Ele nasceu do encontro de ideias separadas por mais de cinquenta anos.",
+      "prompt": "Roteador preto minimalista em uma mesa escura, três arcos concêntricos de sinal verde-lima irradiando pelo quarto, partículas de poeira na luz, ilustração editorial cinematográfica."
+    },
+    {
+      "id": "02",
+      "chapter": "O salto entre frequências",
+      "year": "1942",
+      "title": "Um torpedo e um piano",
+      "kicker": "Hedy Lamarr & George Antheil · espectro espalhado",
+      "fact": "Patente US 2.292.387 · 88 frequências",
+      "image": "02-lamarr.jpg",
+      "audio": "02.mp3",
+      "narration": "Em 1942, a atriz Hedy Lamarr e o compositor George Antheil patentearam um sistema que saltava entre frequências para impedir que um torpedo fosse interceptado. Era o espectro espalhado: uma ancestral da ideia, não uma peça direta do Wi-Fi.",
+      "prompt": "Rolo de piano mecânico dos anos 1940 se dissolvendo em pontos verde-lima que saltam entre linhas de frequência paralelas, silhueta de um torpedo na água escura, clima noir."
+    },
+    {
+      "id": "03",
+      "chapter": "Pacotes pelo ar",
+      "year": "1971",
+      "title": "A ilha que inventou a colisão",
+      "kicker": "ALOHAnet · Universidade do Havaí · Norman Abramson",
+      "fact": "7 campi · 4 ilhas · rádio UHF",
+      "image": "03-alohanet.jpg",
+      "audio": "03.mp3",
+      "narration": "Em 1971, no Havaí, Norman Abramson ligou computadores de ilhas diferentes por rádio, em pequenos pacotes. Se dois pacotes colidiam, o sistema tentava de novo. Essa regra simples mostrou que muitos aparelhos podiam dividir o mesmo canal.",
+      "prompt": "Vista aérea cartográfica noturna de quatro ilhas havaianas, pequenas torres de rádio e arcos pontilhados verde-lima de pacotes de dados cruzando o oceano negro."
+    },
+    {
+      "id": "04",
+      "chapter": "O espectro livre",
+      "year": "1985",
+      "title": "A faixa que ninguém queria",
+      "kicker": "FCC · regras de espectro espalhado · faixa ISM",
+      "fact": "2,4 GHz · uso sem licença · Part 15",
+      "image": "04-fcc.jpg",
+      "audio": "04.mp3",
+      "narration": "O empurrão decisivo veio em 1985, quando a FCC americana liberou a faixa de dois vírgula quatro gigahertz para uso sem licença, a mesma dos fornos de micro-ondas. De repente, qualquer fabricante podia experimentar.",
+      "prompt": "Bancada de laboratório dos anos 1980 com forno de micro-ondas vintage e uma régua abstrata de espectro; uma faixa brilha em verde-lima e emite anéis de rádio pelo ambiente escuro."
+    },
+    {
+      "id": "05",
+      "chapter": "A rede do supermercado",
+      "year": "1990–91",
+      "title": "Caixas registradoras sem fio",
+      "kicker": "WaveLAN · NCR / AT&T · Vic Hayes e o comitê 802.11",
+      "fact": "Nieuwegein, Holanda · precursor do 802.11",
+      "image": "05-wavelan.jpg",
+      "audio": "05.mp3",
+      "narration": "Em 1990, a NCR e a AT&T lançaram na Holanda o WaveLAN, uma rede sem fio para caixas de supermercado. No ano seguinte, o engenheiro Vic Hayes passou a comandar o comitê que reuniria propostas rivais em um único padrão.",
+      "prompt": "Balcão de supermercado dos anos 1990 na penumbra, terminais bege com antenas curtas e elos de rádio verde-lima entre as caixas registradoras, ilustração editorial retrô-futurista."
+    },
+    {
+      "id": "06",
+      "chapter": "O eco domado",
+      "year": "1992",
+      "title": "Astronomia dentro de casa",
+      "kicker": "CSIRO · John O'Sullivan · transformada rápida de Fourier",
+      "fact": "Patente concedida em 1996 · multipath",
+      "image": "06-csiro.jpg",
+      "audio": "06.mp3",
+      "narration": "Enquanto isso, na Austrália, o radioastrônomo John O'Sullivan e sua equipe no CSIRO enfrentavam o problema do eco: ondas que ricocheteiam nas paredes e embaralham o sinal. A solução veio da astronomia, com um chip de transformada rápida de Fourier.",
+      "prompt": "Radiotelescópio sob céu escuro ao lado do corte de uma sala onde raios verde-lima ricocheteiam nas paredes, com uma forma de onda de Fourier luminosa em primeiro plano."
+    },
+    {
+      "id": "07",
+      "chapter": "Um padrão para todos",
+      "year": "1997",
+      "title": "Todo mundo fala a mesma língua",
+      "kicker": "IEEE 802.11 · 1 a 2 Mbps · 2,4 GHz",
+      "fact": "Publicado em junho de 1997",
+      "image": "07-ieee.jpg",
+      "audio": "07.mp3",
+      "narration": "Em junho de 1997, o IEEE publicou a norma oitocentos e dois, ponto onze: um ou dois megabits por segundo, na faixa de dois vírgula quatro gigahertz. Pouco para hoje, mas, pela primeira vez, aparelhos de fabricantes diferentes podiam conversar.",
+      "prompt": "Vista superior de uma longa mesa de engenharia escura dos anos 1990 com placas de circuito e papéis em branco; acima, uma topologia verde-lima de nós convergindo para um ponto central."
+    },
+    {
+      "id": "08",
+      "chapter": "O nome que colou",
+      "year": "1999",
+      "title": "Não é sigla de nada",
+      "kicker": "802.11b · WECA / Wi-Fi Alliance · Interbrand",
+      "fact": "11 Mbps · certificação de interoperabilidade",
+      "image": "08-marca.jpg",
+      "audio": "08.mp3",
+      "narration": "Em 1999 chegaram o padrão mais rápido, de onze megabits, e a Aliança Wi-Fi, que certificava a compatibilidade entre marcas. A agência Interbrand criou o nome: rimava com hi-fi. Não era sigla de nada, era uma marca.",
+      "prompt": "Laptop branco dos anos 1990 e uma base stations branca arredondada sobre superfície escura, três arcos concêntricos verde-lima e um selo circular minimalista sem inscrição."
+    },
+    {
+      "id": "09",
+      "chapter": "Bilhões de aparelhos",
+      "year": "HOJE",
+      "title": "De 2 megabits a Wi-Fi 7",
+      "kicker": "802.11g / n / ac / ax / be · Wi-Fi 6 e 7",
+      "fact": "CSIRO: mais de US$ 430 milhões em licenças",
+      "image": "09-explosao.jpg",
+      "audio": "09.mp3",
+      "narration": "Veio então a explosão: as gerações seguintes, o Wi-Fi 6 e o Wi-Fi 7, até bilhões de aparelhos. A patente australiana, concedida em 1996, rendeu ao CSIRO mais de quatrocentos milhões de dólares em licenciamentos.",
+      "prompt": "Skyline noturna densa vista de cima, milhares de pequenos arcos verde-lima ligando janelas, aparelhos e torres em uma malha luminosa, névoa atmosférica."
+    },
+    {
+      "id": "10",
+      "chapter": "Fechamento",
+      "year": "FIM",
+      "title": "Nenhum inventor sozinho",
+      "kicker": "Uma rede de pessoas, patentes e padrões abertos",
+      "fact": "Espectro livre + pacotes + padrão + chip + marca",
+      "image": "10-fechamento.jpg",
+      "audio": "10.mp3",
+      "narration": "Então, quem inventou o Wi-Fi? Um espectro livre, pacotes de rádio, um padrão aberto, um chip vindo da astronomia e um nome bem escolhido. Nenhum gênio sozinho: uma rede de pessoas.",
+      "prompt": "Um único nó verde-lima brilhando no centro de um campo quase negro, finos fios luminosos irradiando para muitos pontos distantes, composição minimalista de encerramento."
+    }
+  ],
+  "sources": [
+    { "label": "Wi-Fi — visão geral e cronologia", "url": "https://en.wikipedia.org/wiki/Wi-Fi" },
+    { "label": "IEEE 802.11 — a norma de 1997 e suas emendas", "url": "https://en.wikipedia.org/wiki/IEEE_802.11" },
+    { "label": "ALOHAnet — rede de pacotes por rádio, 1971", "url": "https://en.wikipedia.org/wiki/ALOHAnet" },
+    { "label": "Hedy Lamarr — patente de salto de frequência, 1942", "url": "https://en.wikipedia.org/wiki/Hedy_Lamarr" },
+    { "label": "John O'Sullivan e a patente do CSIRO", "url": "https://en.wikipedia.org/wiki/John_O%27Sullivan_(engineer)" },
+    { "label": "ABC Science — a equipe australiana e o multipath", "url": "https://www.abc.net.au/science/archive/articles/2009/10/14/2714042.htm" },
+    { "label": "PC World Australia — royalties da patente do CSIRO", "url": "https://www.pcworld.idg.com.au/article/322485/csiro_nets_200m_windfall_from_wi-fi_patent/" },
+    { "label": "CableFree — a história do Wi-Fi de 1971 a hoje", "url": "https://www.cablefree.net/history-of-wifi-technology/" },
+    { "label": "Rework — linha do tempo do Wi-Fi (FCC, 1985)", "url": "https://resources.rework.com/libraries/history-of-internet/history-of-wifi" }
+  ]
+}
