@@ -488,6 +488,24 @@
 .ohf-key:active {
   transform: scale(0.97);
 }
+/* The studio is a landing surface here, not the only one: the watch link is an
+   anchor styled as a key so it reads as part of the same control rail. */
+.ohf-key-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--line);
+}
+.ohf-watch-link {
+  text-decoration: none;
+  color: var(--tx);
+}
+.ohf-watch-link svg {
+  color: #4fd98a;
+}
+.ohf-watch-link:hover {
+  background: rgba(79, 217, 138, 0.12);
+}
 .ohf-key svg {
   flex-shrink: 0;
   color: var(--tx3);

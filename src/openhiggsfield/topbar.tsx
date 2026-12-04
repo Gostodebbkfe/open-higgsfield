@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { VIEWS, VIEW_LABELS, type GalleryView } from "./data";
-import { AssetsIcon, HeartIcon, ImageIcon, KeyIcon, VideoIcon } from "./icons";
+import { AssetsIcon, HeartIcon, ImageIcon, KeyIcon, PlayIcon, VideoIcon } from "./icons";
 
 const VIEW_ICONS: Record<GalleryView, () => React.ReactNode> = {
   image: () => <ImageIcon />,
@@ -137,6 +137,20 @@ export function Topbar({
           <span className="ohf-key-text">{keyConfigured ? "Your key" : "Add key"}</span>
           <span className="ohf-lamp" />
         </button>
+
+        {/* Bridge to the finished short: the studio is where a visit lands, so
+            the one place the animation can be watched hangs off the same bar
+            rather than adding a third pill that would crowd a phone. */}
+        <span className="ohf-key-sep" aria-hidden />
+        <a
+          className="ohf-key ohf-watch-link"
+          href="/assistir"
+          aria-label="Assistir ao curta 3D de 90 segundos"
+          title="Assistir ao curta 3D de 90 segundos"
+        >
+          <PlayIcon size={13} />
+          <span className="ohf-key-text">Assistir</span>
+        </a>
       </div>
     </div>
   );
