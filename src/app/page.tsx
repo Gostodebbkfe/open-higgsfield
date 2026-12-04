@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 
 import { OpenHiggsfieldApp } from "@/openhiggsfield/openhiggsfield-app";
 
 import "@/openhiggsfield/openhiggsfield.css";
 
-const inter = Inter({
-  subsets: ["latin"],
+/* Fonte auto-hospedada (antes vinha de next/font/google, que falhava em
+   ambientes sem acesso a fonts.googleapis.com e caía no fallback). */
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
   variable: "--font-ohf-inter",
   display: "swap",
+  fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
 });
 
 /* Title, description and the Open Graph block all come from the root, which
