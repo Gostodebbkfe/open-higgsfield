@@ -571,22 +571,47 @@ def render_single_frame(f: int) -> None:
     draw_background_and_ui(img, draw, t, act, title, subtitle)
 
     # Configuração dinâmica da câmera 3D por ato (órbita + aproximação)
-    cam_x = math.sin(t * 0.45) * 2.8
+    cam_x = math.sin(t * 0.45) * 2.0
     cam_y = 4.2 + math.sin(t * 0.3) * 0.5
-    cam_z = -9.8 + math.cos(t * 0.4) * 1.0
+    cam_z = -8.2 + math.cos(t * 0.4) * 0.6
+    tgt_x = 0.0
     tgt_y = 1.6
-
-    if act == 3:
+    tgt_z = 0.8
+    if act in (1, 4):
+        # O personagem manda no quadro: câmera mais baixa, mais perto e mirando
+        # no tronco. O alvo em X acompanha a caminhada dele, senão ele escorrega
+        # para a borda do enquadramento.
+        follow_x = math.sin(lt * 0.7) * 1.8 if act == 1 else math.sin(lt * 1.6) * 0.35
+        cam_x = follow_x * 0.35
+        tgt_x = follow_x * 0.85
+        cam_y = 2.7 + math.sin(t * 0.3) * 0.35
+        cam_z = -6.9 + math.cos(t * 0.4) * 0.45
+        tgt_y = 1.85
+        tgt_z = 0.4
+    elif act == 6:
+        cam_y = 2.9 + math.sin(t * 0.3) * 0.3
+        cam_z = -7.9 + math.cos(t * 0.4) * 0.4
+        tgt_y = 2.0
+        tgt_z = 0.4
+    elif act == 3:
         # Acompanha os super pulos no trampolim
-        cam_y = 5.0 + math.sin(lt * 1.2) * 0.8
-        tgt_y = 2.4
+        cam_y = 4.6 + math.sin(lt * 0.9) * 0.5
+        tgt_y = 2.6
     elif act == 5:
-        # Câmera acompanha o voo de foguete
-        cam_x = math.sin(lt * 0.8) * 3.8
-        cam_y = 5.4
-        tgt_y = 2.8
+        # Sobe junto com o foguete (antes a câmera ficava no chão e ele saía de quadro)
+        launch = max(0.0, lt - 2.6)
+        fy_cam = min(6.4, (launch ** 1.75) * 0.55)
+        cam_x = math.sin(lt * 0.6) * 2.6
+        cam_y = 2.4 + fy_cam * 0.85
+        tgt_y = fy_cam + 1.5
+        tgt_z = 0.4
+    elif act == 2:
+        # Câmera um pouco mais alta e lateral: lê o giro do martelo e o pulo
+        cam_y = 3.4
+        cam_z = -8.6
+        tgt_y = 1.5
 
-    cam = Camera(pos=(cam_x, cam_y, cam_z), target=(0.0, tgt_y, 0.8), fov=1050.0)
+    cam = Camera(pos=(cam_x, cam_y, cam_z), target=(tgt_x, tgt_y, tgt_z), fov=1050.0)
     faces: list = []
 
     # Mundo 3D base
@@ -619,24 +644,24 @@ def render_single_frame(f: int) -> None:
 
     elif act == 2:
         # Ato 2: O Martelo / Barra Giratória Gigante!
-        hammer_ang = lt * 3.6
-        # Pedestal central do obstáculo giratório
-        add_box(faces, cam, 0.0, 0.6, 1.2, 0.65, 0.6, 0.65, (90, 95, 110))
-        # Braço do martelo girando em 3D
-        add_box(faces, cam, 0.0, 1.15, 1.2, 3.8, 0.28, 0.28, (240, 55, 45), ry=hammer_ang)
+        hammer_ang = lt * 4.2
+        # Braço do martelo girando em 3D, rasteiro: passa na altura do joelho,
+        # então o Noob precisa pular/agachar de verdade para escapar.
+        add_box(faces, cam, 0.0, 0.55, 1.2, 0.55, 0.55, 0.55, (90, 95, 110))
+        add_box(faces, cam, 0.0, 0.62, 1.2, 3.0, 0.24, 0.24, (240, 55, 45), ry=hammer_ang)
         # Cabeças amarelas nas pontas do martelo
         for side in (-1.0, 1.0):
-            hx = math.cos(hammer_ang) * 3.5 * side
-            hz = 1.2 - math.sin(hammer_ang) * 3.5 * side
-            add_box(faces, cam, hx, 1.15, hz, 0.65, 0.65, 0.65, (255, 215, 35), ry=hammer_ang)
+            hx = math.cos(hammer_ang) * 2.8 * side
+            hz = 1.2 - math.sin(hammer_ang) * 2.8 * side
+            add_box(faces, cam, hx, 0.62, hz, 0.58, 0.58, 0.58, (255, 215, 35), ry=hammer_ang)
 
         # Personagem pula desesperado toda vez que a barra passa
         jump_phase = abs(math.sin(hammer_ang))
-        cy = max(0.0, (jump_phase - 0.35) * 2.8)
+        cy = max(0.0, (jump_phase - 0.3) * 3.2)
         spin_hit = lt * 8.0 if (5.0 < lt < 7.5 or 11.0 < lt < 13.0) else math.sin(lt * 3.0) * 0.3
         expr = "surprised" if cy > 0.3 or spin_hit > 1.0 else "happy"
         add_roblox_character(
-            faces, cam, 0.0, cy, -0.6,
+            faces, cam, 0.0, cy, -0.7,
             yaw=spin_hit,
             body_pitch=-0.15 if cy > 0.3 else 0.0,
             arm_l_rx=-2.5 if cy > 0.2 else math.sin(lt * 12) * 0.9,
@@ -649,21 +674,22 @@ def render_single_frame(f: int) -> None:
         if expr == "surprised":
             for si in range(4):
                 sa = lt * 6.0 + si * (math.pi * 0.5)
-                add_box(faces, cam, math.cos(sa) * 1.1, cy + 3.6, -0.6 + math.sin(sa) * 1.1,
+                add_box(faces, cam, math.cos(sa) * 1.1, cy + 3.6, -0.7 + math.sin(sa) * 1.1,
                         0.22, 0.22, 0.22, (255, 235, 50), rx=sa, ry=sa)
 
     elif act == 3:
         # Ato 3: Trampolim Maluco com mortais 3D no ar!
-        bounce_cycle = (lt * 1.35) % 1.0
-        jump_h = math.sin(bounce_cycle * math.pi) * 4.2
-        pad_compress = 0.12 if bounce_cycle < 0.12 or bounce_cycle > 0.88 else 0.28
+        # ~1 salto a cada 2,2s: tempo para ler o mortal no ar
+        bounce_cycle = (lt / 2.2) % 1.0
+        jump_h = math.sin(bounce_cycle * math.pi) * 5.4
+        pad_compress = 0.12 if bounce_cycle < 0.1 or bounce_cycle > 0.9 else 0.26
 
         # Base do trampolim neon azul/rosa
         add_box(faces, cam, 0.0, pad_compress, 0.2, 1.85, pad_compress, 1.85, (255, 65, 175))
         add_box(faces, cam, 0.0, pad_compress * 2 + 0.05, 0.2, 1.45, 0.08, 1.45, (65, 235, 255))
 
         # Faz pirueta/mortal 3D completo no ar (body_pitch gira 360 graus)
-        flip_pitch = bounce_cycle * math.pi * 2.0 if jump_h > 1.2 else 0.0
+        flip_pitch = bounce_cycle * math.pi * 2.0 if jump_h > 1.0 else 0.0
         add_roblox_character(
             faces, cam, 0.0, jump_h + 0.3, 0.2,
             yaw=math.sin(lt * 1.5) * 0.4,
@@ -691,56 +717,82 @@ def render_single_frame(f: int) -> None:
         # Hambúrguer principal descendo e sendo devorado
         burger_y = max(1.6, 5.8 - (lt % 5.0) * 1.2)
         if (lt % 5.0) < 3.6:
-            add_burger_3d(faces, cam, 0.0, burger_y, -0.9, scale=0.95, ry=lt * 2.0)
+            # z positivo = atrás do personagem: a chuva não pode tapar o rosto
+            add_burger_3d(faces, cam, -0.6, burger_y, 1.5, scale=0.9, ry=lt * 2.0)
 
         # Outros hambúrgueres caindo ao redor
-        for bi, (bx, bz, b_off) in enumerate(((-3.2, 1.2, 1.2), (3.2, 1.0, 2.7), (-2.4, 3.0, 3.8))):
+        for bi, (bx, bz, b_off) in enumerate(((-3.2, 1.4, 1.2), (3.2, 1.2, 2.7), (-2.4, 3.0, 3.8))):
             by = 5.5 - ((lt + b_off) % 4.5) * 1.2
             add_burger_3d(faces, cam, bx, max(0.6, by), bz, scale=0.65, ry=lt * 1.5 + bi)
 
-        # Barriga cresce conforme ele come os hambúrgueres!
-        belly = 1.0 + min(0.85, lt * 0.065) + math.sin(lt * 8.0) * 0.06
-        hop = abs(math.sin(lt * 7.0)) * 0.45
+        # Barriga cresce conforme ele come — e explode de tamanho no final
+        belly = 1.0 + min(1.15, lt * 0.09) + math.sin(lt * 8.0) * 0.07
+        hop = abs(math.sin(lt * 7.0)) * 0.5
+        chew = math.sin(lt * 14.0)
         add_roblox_character(
-            faces, cam, 0.0, hop, 0.2,
-            yaw=math.sin(lt * 2.0) * 0.3,
-            arm_l_rx=-1.6 + math.sin(lt * 10.0) * 0.4,
-            arm_r_rx=-1.6 - math.sin(lt * 10.0) * 0.4,
-            leg_l_rx=math.sin(lt * 7.0) * 0.5,
-            leg_r_rx=-math.sin(lt * 7.0) * 0.5,
+            faces, cam, math.sin(lt * 1.6) * 0.35, hop, 0.2,
+            yaw=math.sin(lt * 2.0) * 0.4,
+            body_roll=math.sin(lt * 3.5) * 0.09,
+            arm_l_rx=-1.9 + chew * 0.55,
+            arm_r_rx=-1.9 - chew * 0.55,
+            leg_l_rx=math.sin(lt * 7.0) * 0.6,
+            leg_r_rx=-math.sin(lt * 7.0) * 0.6,
+            head_yaw=chew * 0.18,
             belly_scale=belly,
             expression="chomp",
         )
+        # Hambúrguer na mão, sendo levado à boca e desaparecendo na mordida
+        bite = (lt * 1.4) % 1.0
+        if bite < 0.82:
+            hand_x = -0.95 + bite * 0.35
+            hand_y = 2.05 - bite * 0.95
+            hand_z = -1.6 + bite * 1.5
+            add_burger_3d(faces, cam, hand_x, hand_y, hand_z,
+                          scale=0.38 * (1.0 - bite * 0.78), ry=lt * 3.0)
 
     elif act == 5:
-        # Ato 5: Foguete Turbo Bloco! Voando em círculos com rastro de fogo 3D!
-        fly_ang = lt * 1.6
-        fx = math.sin(fly_ang) * 2.4
-        fz = 0.8 + math.cos(fly_ang) * 1.4
-        fy = 2.2 + math.sin(lt * 3.2) * 0.9
-
+        # Ato 5: Foguete Turbo Bloco! Decolagem com sacolejo e rastro de fogo 3D.
+        # Contagem de 3 a 1 no chão, tremendo; depois sobe de verdade e gira.
+        launch = max(0.0, lt - 2.6)
+        # Altitude em curva, com aceleração no começo e flutuação no alto
+        fy = min(6.4, (launch ** 1.75) * 0.55) + math.sin(lt * 3.2) * 0.18
+        shake = 0.0 if launch > 0.2 else math.sin(lt * 46.0) * 0.06
+        fly_ang = lt * 2.2
+        fx = math.sin(fly_ang) * (0.15 + min(1.6, launch * 0.3)) + shake
+        fz = 0.5 + math.cos(fly_ang) * (0.1 + min(0.9, launch * 0.18)) + shake
+        # Inclinação cresce com a velocidade da subida
+        climb = min(1.0, fy / 4.0)
         add_roblox_character(
             faces, cam, fx, fy, fz,
-            yaw=math.sin(fly_ang) * 0.5,
-            body_pitch=0.32,
-            body_roll=-math.cos(fly_ang) * 0.28,
-            arm_l_rx=-2.8,
-            arm_r_rx=-2.8,
-            leg_l_rx=0.25,
-            leg_r_rx=-0.25,
+            yaw=math.sin(fly_ang * 0.7) * 0.6,
+            body_pitch=0.04 + climb * 0.22,
+            body_roll=-math.cos(fly_ang) * 0.35 * climb,
+            arm_l_rx=-2.6 - climb * 0.4,
+            arm_r_rx=-2.6 + climb * 0.4,
+            leg_l_rx=0.2 + climb * 0.55,
+            leg_r_rx=-0.2 - climb * 0.55,
             expression="surprised",
             has_jetpack=True,
+            show_shadow=True,
         )
-        # Chamas e fumaça 3D em cubos saindo do foguete
-        for fi in range(8):
-            flame_age = (lt * 12.0 + fi) % 8.0 / 8.0
-            f_pos_x = fx - math.sin(fly_ang) * flame_age * 1.2 + math.sin(fi * 3.1 + lt * 15) * 0.25
-            f_pos_y = fy + 0.5 - flame_age * 2.2
-            f_pos_z = fz + 0.65
-            f_size = (1.0 - flame_age * 0.5) * 0.32
-            f_col = (255, 230, 50) if flame_age < 0.35 else ((255, 110, 30) if flame_age < 0.7 else (220, 220, 230))
-            if f_pos_y > 0.1:
+        # Chamas e fumaça 3D em cubos saindo do foguete (mais intensas na subida)
+        for fi in range(11):
+            flame_age = (lt * 12.0 + fi) % 11.0 / 11.0
+            f_pos_x = fx + math.sin(fi * 3.1 + lt * 15) * 0.14
+            # Rastro sai por baixo dos pés (fy é o apoio do personagem)
+            f_pos_y = fy - 0.25 - flame_age * (1.2 + climb * 2.6)
+            f_pos_z = fz + 0.5
+            f_size = (1.0 - flame_age * 0.6) * (0.22 + climb * 0.08)
+            f_col = (255, 230, 50) if flame_age < 0.35 else ((255, 110, 30) if flame_age < 0.7 else (225, 228, 236))
+            if f_pos_y > 0.05:
                 add_box(faces, cam, f_pos_x, f_pos_y, f_pos_z, f_size, f_size, f_size, f_col, rx=lt * 6, ry=lt * 5)
+        # Anel de fumaça no chão no instante do impulso
+        if launch < 1.2:
+            ring_r = 0.5 + launch * 1.6
+            for ri in range(10):
+                ra = ri * (math.pi * 2.0 / 10.0) + lt * 1.5
+                add_box(faces, cam, math.cos(ra) * ring_r, 0.12 + launch * 0.22,
+                        math.sin(ra) * ring_r * 0.7 + 0.4, 0.26, 0.2, 0.26, (222, 226, 234))
 
     else:
         # Ato 6: Pódio de Vitória, Troféu Dourado 3D, Amigos e Chuva de Confetes!
@@ -750,20 +802,26 @@ def render_single_frame(f: int) -> None:
         add_box(faces, cam, 2.6, 0.28, 0.8, 1.15, 0.28, 1.05, (215, 135, 75))  # Bronze (Dir)
 
         # Troféu Dourado 3D girando na frente do pódio
-        add_box(faces, cam, 0.0, 0.35, -1.8, 0.55, 0.25, 0.55, (70, 50, 35))
-        add_box(faces, cam, 0.0, 0.95, -1.8, 0.22, 0.45, 0.22, (255, 215, 40), ry=lt * 3.0)
-        add_box(faces, cam, 0.0, 1.55, -1.8, 0.52, 0.45, 0.52, (255, 225, 55), ry=lt * 3.0)
+        # Troféu à parte do pódio (antes encostava no bloco de ouro e sumia)
+        add_box(faces, cam, 2.55, 0.22, -1.15, 0.42, 0.20, 0.42, (70, 50, 35))
+        add_box(faces, cam, 2.55, 0.68, -1.15, 0.17, 0.34, 0.17, (255, 215, 40), ry=lt * 4.0)
+        add_box(faces, cam, 2.55, 1.12, -1.15, 0.38, 0.34, 0.38, (255, 225, 55), ry=lt * 4.0)
 
-        # Personagem principal dançando no topo do pódio de ouro
-        dance = lt * 9.0
+        # Personagem principal dançando no topo do pódio de ouro: ambulância
+        # ampla, cabeça balançando e giro de tronco para ler de longe.
+        dance = lt * 7.5
+        hop = abs(math.sin(dance))
         add_roblox_character(
-            faces, cam, 0.0, 1.10 + abs(math.sin(dance)) * 0.35, 0.5,
-            yaw=math.sin(dance * 0.5) * 0.55,
-            body_roll=math.sin(dance) * 0.16,
-            arm_l_rx=-2.5 + math.sin(dance) * 0.6,
-            arm_r_rx=-2.5 - math.sin(dance) * 0.6,
-            leg_l_rx=math.sin(dance) * 0.65,
-            leg_r_rx=-math.sin(dance) * 0.65,
+            faces, cam, math.sin(dance * 0.5) * 0.35, 1.10 + hop * 0.55, 0.5,
+            yaw=math.sin(dance * 0.5) * 0.85,
+            body_roll=math.sin(dance) * 0.34,
+            arm_l_rx=-2.7 + math.sin(dance) * 1.05,
+            arm_r_rx=-2.7 - math.sin(dance) * 1.05,
+            arm_l_rz=-0.25 - hop * 0.45,
+            arm_r_rz=0.25 + hop * 0.45,
+            leg_l_rx=math.sin(dance) * 0.95,
+            leg_r_rx=-math.sin(dance) * 0.95,
+            head_yaw=math.sin(dance * 1.5) * 0.35,
             expression="happy",
             show_shadow=False,
         )
@@ -772,19 +830,25 @@ def render_single_frame(f: int) -> None:
         buddy1_cols = {"head": (255, 205, 165), "torso": (235, 55, 75), "arms": (255, 205, 165), "legs": (45, 65, 130)}
         buddy2_cols = {"head": (255, 215, 45), "torso": (155, 65, 235), "arms": (255, 215, 45), "legs": (50, 180, 190)}
         add_roblox_character(
-            faces, cam, -2.6, 0.76 + abs(math.cos(dance)) * 0.25, 0.8,
-            yaw=0.35,
-            arm_l_rx=-2.6 + math.cos(dance) * 0.5,
-            arm_r_rx=-2.6 - math.cos(dance) * 0.5,
+            faces, cam, -2.6, 0.76 + abs(math.cos(dance)) * 0.5, 0.8,
+            yaw=0.35 + math.sin(dance * 0.6) * 0.5,
+            body_roll=math.cos(dance) * 0.22,
+            arm_l_rx=-2.8 + math.cos(dance) * 0.9,
+            arm_r_rx=-2.8 - math.cos(dance) * 0.9,
+            leg_l_rx=math.cos(dance) * 0.7,
+            leg_r_rx=-math.cos(dance) * 0.7,
             scale=0.82,
             colors=buddy1_cols,
             show_shadow=False,
         )
         add_roblox_character(
-            faces, cam, 2.6, 0.56 + abs(math.sin(dance + 1.0)) * 0.25, 0.8,
-            yaw=-0.35,
-            arm_l_rx=-2.6 - math.sin(dance) * 0.5,
-            arm_r_rx=-2.6 + math.sin(dance) * 0.5,
+            faces, cam, 2.6, 0.56 + abs(math.sin(dance + 1.0)) * 0.5, 0.8,
+            yaw=-0.35 - math.sin(dance * 0.6) * 0.5,
+            body_roll=-math.sin(dance) * 0.22,
+            arm_l_rx=-2.8 - math.sin(dance) * 0.9,
+            arm_r_rx=-2.8 + math.sin(dance) * 0.9,
+            leg_l_rx=-math.sin(dance) * 0.7,
+            leg_r_rx=math.sin(dance) * 0.7,
             scale=0.82,
             colors=buddy2_cols,
             show_shadow=False,
@@ -793,8 +857,10 @@ def render_single_frame(f: int) -> None:
         # Chuva de confetes 3D coloridos
         confetti_cols = [(255, 70, 90), (70, 230, 100), (70, 190, 255), (255, 220, 50), (230, 90, 255)]
         for ci in range(18):
-            cx = ((ci * 1.73) % 7.0) - 3.5 + math.sin(lt * 3.0 + ci) * 0.35
-            cz = ((ci * 1.19) % 4.0) - 1.5
+            cx = ((ci * 1.73) % 7.4) - 3.7 + math.sin(lt * 3.0 + ci) * 0.35
+            # z acima de 1.0 mantém os confetes atrás dos personagens, sem
+            # passar na cara deles durante a dança.
+            cz = 1.1 + ((ci * 1.19) % 2.8)
             cy = 6.2 - ((lt * 1.8 + ci * 0.45) % 5.8)
             ccol = confetti_cols[ci % len(confetti_cols)]
             add_box(faces, cam, cx, cy, cz, 0.16, 0.16, 0.05, ccol, rx=lt * 5 + ci, ry=lt * 4 + ci)
@@ -919,9 +985,13 @@ def generate_ambient_soundtrack(wav_path: str) -> None:
 
 def main():
     os.makedirs(OUTDIR, exist_ok=True)
-    if os.environ.get("ROBLOX_SMOKE") == "1":
-        # Renderiza 6 frames de amostra (1 de cada ato) para inspeção visual
-        sample_frames = [30, 420, 780, 1140, 1500, 1860]
+    if os.environ.get("ROBLOX_SMOKE"):
+        # Renderiza frames de amostra para inspeção visual (1 ou 2 por ato)
+        sample_frames = (
+            [int(x) for x in os.environ["ROBLOX_SMOKE"].split(",")]
+            if os.environ["ROBLOX_SMOKE"] not in ("1", "0")
+            else [30, 420, 780, 1140, 1500, 1860]
+        )
         for f in sample_frames:
             render_single_frame(f)
         print("Smoke frames renderizados:", sample_frames)
