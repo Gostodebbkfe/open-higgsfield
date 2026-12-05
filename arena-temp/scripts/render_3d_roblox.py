@@ -229,28 +229,28 @@ def add_face_features_3d(
         return
 
     hs = head_size
-    z_front = -hs * 1.02
+    z_front = -hs * 0.5 - 0.015
 
     # Olhos pretos estilo Roblox
-    eye_h = hs * 0.22 if expression != "surprised" else hs * 0.28
+    eye_h = hs * 0.10 if expression != "surprised" else hs * 0.13
     for ex_sign in (-1.0, 1.0):
         add_box(
             face_list, cam,
             head_center[0], head_center[1], head_center[2],
-            hs * 0.14, eye_h, hs * 0.03,
+            hs * 0.075, eye_h, hs * 0.02,
             (25, 25, 30),
             rx, ry, rz,
-            pivot_offset=(ex_sign * hs * 0.36, hs * 0.18, z_front),
+            pivot_offset=(ex_sign * hs * 0.20, hs * 0.10, z_front),
             depth_bias=-0.45,
         )
         # Brilho branco no olho
         add_box(
             face_list, cam,
             head_center[0], head_center[1], head_center[2],
-            hs * 0.05, hs * 0.06, hs * 0.03,
+            hs * 0.028, hs * 0.035, hs * 0.02,
             (255, 255, 255),
             rx, ry, rz,
-            pivot_offset=(ex_sign * hs * 0.32, hs * 0.25, z_front - 0.01),
+            pivot_offset=(ex_sign * hs * 0.185, hs * 0.155, z_front - 0.006),
             depth_bias=-0.52,
         )
 
@@ -259,49 +259,49 @@ def add_face_features_3d(
         add_box(
             face_list, cam,
             head_center[0], head_center[1], head_center[2],
-            hs * 0.22, hs * 0.22, hs * 0.03,
+            hs * 0.13, hs * 0.14, hs * 0.02,
             (180, 30, 40),
             rx, ry, rz,
-            pivot_offset=(0.0, -hs * 0.28, z_front),
+            pivot_offset=(0.0, -hs * 0.18, z_front),
             depth_bias=-0.45,
         )
     elif expression == "chomp":
         add_box(
             face_list, cam,
             head_center[0], head_center[1], head_center[2],
-            hs * 0.42, hs * 0.26, hs * 0.03,
+            hs * 0.24, hs * 0.17, hs * 0.02,
             (190, 35, 45),
             rx, ry, rz,
-            pivot_offset=(0.0, -hs * 0.26, z_front),
+            pivot_offset=(0.0, -hs * 0.17, z_front),
             depth_bias=-0.45,
         )
         add_box(
             face_list, cam,
             head_center[0], head_center[1], head_center[2],
-            hs * 0.38, hs * 0.07, hs * 0.03,
+            hs * 0.21, hs * 0.045, hs * 0.02,
             (255, 255, 255),
             rx, ry, rz,
-            pivot_offset=(0.0, -hs * 0.08, z_front - 0.01),
+            pivot_offset=(0.0, -hs * 0.055, z_front - 0.006),
             depth_bias=-0.52,
         )
     else:
         add_box(
             face_list, cam,
             head_center[0], head_center[1], head_center[2],
-            hs * 0.38, hs * 0.09, hs * 0.03,
+            hs * 0.20, hs * 0.05, hs * 0.02,
             (30, 30, 35),
             rx, ry, rz,
-            pivot_offset=(0.0, -hs * 0.30, z_front),
+            pivot_offset=(0.0, -hs * 0.19, z_front),
             depth_bias=-0.45,
         )
         for sx_sign in (-1.0, 1.0):
             add_box(
                 face_list, cam,
                 head_center[0], head_center[1], head_center[2],
-                hs * 0.09, hs * 0.12, hs * 0.03,
+                hs * 0.05, hs * 0.07, hs * 0.02,
                 (30, 30, 35),
                 rx, ry, rz,
-                pivot_offset=(sx_sign * hs * 0.36, -hs * 0.20, z_front),
+                pivot_offset=(sx_sign * hs * 0.19, -hs * 0.145, z_front),
                 depth_bias=-0.45,
             )
 
@@ -327,9 +327,12 @@ def add_roblox_character(
     has_jetpack: bool = False,
     show_shadow: bool = True,
 ):
-    """Constrói um personagem Roblox completo articulado em 3D."""
+    """Personagem Roblox articulado com proporções de R6.
+
+    Todos os membros nascem colados no tronco (sem vão flutuante) e `y` é a
+    altura dos PÉS, então o personagem pisa no chão em vez de flutuar.
+    """
     if colors is None:
-        # Cores icônicas do Noob do Roblox
         colors = {
             "head": (255, 215, 45),
             "torso": (25, 115, 230),
@@ -338,90 +341,96 @@ def add_roblox_character(
         }
 
     s = scale
-    # Altura da cintura (topo das pernas)
-    hip_y = y + 1.2 * s
+    torso_h = 0.95            # altura do tronco
+    leg_h = 1.00              # comprimento da perna
+    arm_h = 1.05              # comprimento do braço
+    head_s = 0.96             # aresta do cubo da cabeça (cabeçona do R6)
 
-    # Sombra projetada no chão
-    if show_shadow and y >= -0.1:
-        sh_scale = max(0.25, 1.0 - y * 0.12) * s
+    hip_y = y + leg_h * s
+    torso_cy = hip_y + torso_h * 0.5 * s
+    shoulder_y = torso_cy + torso_h * 0.42 * s
+    head_cy = torso_cy + torso_h * 0.5 * s + head_s * 0.5 * s
+
+    if show_shadow:
         add_box(
             face_list, cam,
-            x, 0.02, z,
-            0.75 * sh_scale, 0.01, 0.55 * sh_scale,
-            (42, 125, 52),
-            depth_bias=-0.15,
+            x, max(0.02, y * 0.0 + 0.018), z,
+            0.72 * s * belly_scale, 0.01, 0.52 * s,
+            (44, 128, 54),
+            depth_bias=-0.12,
         )
 
-    # Tronco (Torso)
-    torso_cy = hip_y + 0.75 * s
+    # Tronco
     add_box(
         face_list, cam,
         x, torso_cy, z,
-        0.65 * s * belly_scale, 0.75 * s, 0.36 * s * belly_scale,
+        0.72 * s * belly_scale, torso_h * 0.5 * s, 0.40 * s * belly_scale,
         colors["torso"],
         rx=body_pitch, ry=yaw, rz=body_roll,
     )
 
-    # Mochila Foguete (Jetpack) se ativo
+    # Mochila foguete
     if has_jetpack:
-        jp_pos = transform_point((0.0, 0.1 * s, 0.52 * s), (x, torso_cy, z), body_pitch, yaw, body_roll)
-        add_box(face_list, cam, jp_pos[0], jp_pos[1], jp_pos[2],
-                0.48 * s, 0.62 * s, 0.25 * s, (230, 50, 45), body_pitch, yaw, body_roll)
-        for tx in (-0.28 * s, 0.28 * s):
-            tp = transform_point((tx, 0.0, 0.58 * s), (x, torso_cy, z), body_pitch, yaw, body_roll)
+        jp = transform_point((0.0, 0.06 * s, 0.46 * s), (x, torso_cy, z), body_pitch, yaw, body_roll)
+        add_box(face_list, cam, jp[0], jp[1], jp[2],
+                0.50 * s, 0.62 * s, 0.26 * s, (232, 52, 45), body_pitch, yaw, body_roll)
+        for tx in (-0.26 * s, 0.26 * s):
+            tp = transform_point((tx, -0.02 * s, 0.52 * s), (x, torso_cy, z), body_pitch, yaw, body_roll)
             add_box(face_list, cam, tp[0], tp[1], tp[2],
-                    0.18 * s, 0.70 * s, 0.18 * s, (235, 240, 245), body_pitch, yaw, body_roll)
+                    0.17 * s, 0.68 * s, 0.17 * s, (238, 242, 246), body_pitch, yaw, body_roll)
 
-    # Cabeça
-    head_pos = transform_point((0.0, 1.32 * s, 0.0), (x, torso_cy, z), body_pitch, yaw, body_roll)
+    # Cabeça (encaixada no tronco, sem vão)
+    head_pos = transform_point((0.0, head_cy - torso_cy, 0.0), (x, torso_cy, z), body_pitch, yaw, body_roll)
     add_box(
         face_list, cam,
         head_pos[0], head_pos[1], head_pos[2],
-        0.52 * s, 0.52 * s, 0.52 * s,
+        head_s * 0.5 * s, head_s * 0.5 * s, head_s * 0.5 * s,
         colors["head"],
         rx=body_pitch, ry=yaw + head_yaw, rz=body_roll,
     )
-    # Pino (stud) clássico no topo da cabeça
-    stud_pos = transform_point((0.0, 0.58 * s, 0.0), head_pos, body_pitch, yaw + head_yaw, body_roll)
+    # Pino clássico no topo da cabeça
+    stud = transform_point((0.0, head_s * 0.56 * s, 0.0), head_pos, body_pitch, yaw + head_yaw, body_roll)
     add_box(
         face_list, cam,
-        stud_pos[0], stud_pos[1], stud_pos[2],
-        0.24 * s, 0.08 * s, 0.24 * s,
+        stud[0], stud[1], stud[2],
+        0.22 * s, 0.07 * s, 0.22 * s,
         colors["head"],
         rx=body_pitch, ry=yaw + head_yaw, rz=body_roll,
     )
     add_face_features_3d(
         face_list, cam,
-        head_pos, 0.52 * s,
+        head_pos, head_s * s,
         body_pitch, yaw + head_yaw, body_roll,
         expression=expression,
     )
 
-    # Braço Esquerdo (-X) e Direito (+X) articulados no ombro
-    shoulder_x = (0.65 * belly_scale + 0.30) * s
-    shoulder_y = 0.55 * s
+    # Braços: pivô exatamente na quina do ombro (sem furo entre braço e tronco)
+    # Ombro na borda do tronco: braço encosta, não atravessa nem flutua
+    shoulder_x = (0.72 * belly_scale + 0.17) * s
     for side, a_rx, a_rz in ((-1.0, arm_l_rx, arm_l_rz), (1.0, arm_r_rx, arm_r_rz)):
-        sh_world = transform_point((side * shoulder_x, shoulder_y, 0.0), (x, torso_cy, z), body_pitch, yaw, body_roll)
+        sh_world = transform_point((side * shoulder_x, shoulder_y - torso_cy, 0.0),
+                                   (x, torso_cy, z), body_pitch, yaw, body_roll)
         add_box(
             face_list, cam,
             sh_world[0], sh_world[1], sh_world[2],
-            0.28 * s, 0.68 * s, 0.28 * s,
+            0.34 * s, arm_h * 0.5 * s, 0.34 * s,
             colors["arms"],
             rx=body_pitch + a_rx, ry=yaw, rz=body_roll + a_rz,
-            pivot_offset=(0.0, -0.48 * s, 0.0),
+            pivot_offset=(0.0, -arm_h * 0.5 * s, 0.0),
         )
 
-    # Perna Esquerda (-X) e Direita (+X) articuladas no quadril
-    leg_x = 0.34 * s
+    # Pernas: pivô no quadril, encostadas no tronco (antes sobrava um degrau)
+    leg_x = 0.175 * s * belly_scale
     for side, l_rx in ((-1.0, leg_l_rx), (1.0, leg_r_rx)):
-        hip_world = transform_point((side * leg_x, -0.70 * s, 0.0), (x, torso_cy, z), body_pitch, yaw, body_roll)
+        hip_world = transform_point((side * leg_x, hip_y - torso_cy, 0.0),
+                                    (x, torso_cy, z), body_pitch, yaw, body_roll)
         add_box(
             face_list, cam,
             hip_world[0], hip_world[1], hip_world[2],
-            0.30 * s, 0.68 * s, 0.32 * s,
+            0.35 * s, leg_h * 0.5 * s, 0.36 * s,
             colors["legs"],
             rx=body_pitch + l_rx, ry=yaw, rz=body_roll,
-            pivot_offset=(0.0, -0.52 * s, 0.0),
+            pivot_offset=(0.0, -leg_h * 0.5 * s, 0.0),
         )
 
 
@@ -681,7 +690,7 @@ def render_single_frame(f: int) -> None:
         # Ato 3: Trampolim Maluco com mortais 3D no ar!
         # ~1 salto a cada 2,2s: tempo para ler o mortal no ar
         bounce_cycle = (lt / 2.2) % 1.0
-        jump_h = math.sin(bounce_cycle * math.pi) * 5.4
+        jump_h = math.sin(bounce_cycle * math.pi) * 4.4
         pad_compress = 0.12 if bounce_cycle < 0.1 or bounce_cycle > 0.9 else 0.26
 
         # Base do trampolim neon azul/rosa
@@ -689,18 +698,24 @@ def render_single_frame(f: int) -> None:
         add_box(faces, cam, 0.0, pad_compress * 2 + 0.05, 0.2, 1.45, 0.08, 1.45, (65, 235, 255))
 
         # Faz pirueta/mortal 3D completo no ar (body_pitch gira 360 graus)
-        flip_pitch = bounce_cycle * math.pi * 2.0 if jump_h > 1.0 else 0.0
+        # A rotação acompanha o tempo NO AR (não o ciclo inteiro): assim o giro
+        # é uniforme e legível, em vez de concentrar tudo nos quadros altos.
+        air_t = min(1.0, max(0.0, (bounce_cycle - 0.08) / 0.84))
+        flip_pitch = air_t * math.pi * 2.0 if jump_h > 0.8 else 0.0
+        # Pose "estrela" durante o mortal: membros abertos deixam a silhueta
+        # legível quando o corpo gira de cabeça para baixo.
+        air = min(1.0, jump_h / 2.0)
         add_roblox_character(
             faces, cam, 0.0, jump_h + 0.3, 0.2,
             yaw=math.sin(lt * 1.5) * 0.4,
             body_pitch=flip_pitch,
-            arm_l_rx=-2.6,
-            arm_r_rx=-2.6,
-            arm_l_rz=-0.35,
-            arm_r_rz=0.35,
-            leg_l_rx=0.45,
-            leg_r_rx=-0.45,
-            expression="surprised" if jump_h > 2.2 else "happy",
+            arm_l_rx=-2.6 - air * 0.5,
+            arm_r_rx=-2.6 - air * 0.5,
+            arm_l_rz=-0.35 - air * 0.55,
+            arm_r_rz=0.35 + air * 0.55,
+            leg_l_rx=0.45 + air * 0.55,
+            leg_r_rx=-0.45 - air * 0.55,
+            expression="surprised" if jump_h > 2.0 else "happy",
             show_shadow=False,
         )
         # Partículas 3D saindo do trampolim
@@ -744,9 +759,10 @@ def render_single_frame(f: int) -> None:
         # Hambúrguer na mão, sendo levado à boca e desaparecendo na mordida
         bite = (lt * 1.4) % 1.0
         if bite < 0.82:
-            hand_x = -0.95 + bite * 0.35
-            hand_y = 2.05 - bite * 0.95
-            hand_z = -1.6 + bite * 1.5
+            # Trajeto curto: da lateral até a boca (sem passar na frente do rosto)
+            hand_x = -0.90 + bite * 0.72
+            hand_y = 1.95 - bite * 0.10
+            hand_z = -0.85 - bite * 0.05
             add_burger_3d(faces, cam, hand_x, hand_y, hand_z,
                           scale=0.38 * (1.0 - bite * 0.78), ry=lt * 3.0)
 
@@ -765,7 +781,7 @@ def render_single_frame(f: int) -> None:
         add_roblox_character(
             faces, cam, fx, fy, fz,
             yaw=math.sin(fly_ang * 0.7) * 0.6,
-            body_pitch=0.04 + climb * 0.22,
+            body_pitch=0.03 + climb * 0.12,
             body_roll=-math.cos(fly_ang) * 0.35 * climb,
             arm_l_rx=-2.6 - climb * 0.4,
             arm_r_rx=-2.6 + climb * 0.4,
@@ -778,11 +794,11 @@ def render_single_frame(f: int) -> None:
         # Chamas e fumaça 3D em cubos saindo do foguete (mais intensas na subida)
         for fi in range(11):
             flame_age = (lt * 12.0 + fi) % 11.0 / 11.0
-            f_pos_x = fx + math.sin(fi * 3.1 + lt * 15) * 0.14
+            f_pos_x = fx + math.sin(fi * 3.1 + lt * 15) * 0.12
             # Rastro sai por baixo dos pés (fy é o apoio do personagem)
-            f_pos_y = fy - 0.25 - flame_age * (1.2 + climb * 2.6)
-            f_pos_z = fz + 0.5
-            f_size = (1.0 - flame_age * 0.6) * (0.22 + climb * 0.08)
+            f_pos_y = fy - 0.85 - flame_age * (1.2 + climb * 2.6)
+            f_pos_z = fz + 0.85
+            f_size = (1.0 - flame_age * 0.6) * (0.20 + climb * 0.07)
             f_col = (255, 230, 50) if flame_age < 0.35 else ((255, 110, 30) if flame_age < 0.7 else (225, 228, 236))
             if f_pos_y > 0.05:
                 add_box(faces, cam, f_pos_x, f_pos_y, f_pos_z, f_size, f_size, f_size, f_col, rx=lt * 6, ry=lt * 5)
@@ -812,7 +828,7 @@ def render_single_frame(f: int) -> None:
         dance = lt * 7.5
         hop = abs(math.sin(dance))
         add_roblox_character(
-            faces, cam, math.sin(dance * 0.5) * 0.35, 1.10 + hop * 0.55, 0.5,
+            faces, cam, math.sin(dance * 0.5) * 0.30, 1.10 + hop * 0.55, 0.5,
             yaw=math.sin(dance * 0.5) * 0.85,
             body_roll=math.sin(dance) * 0.34,
             arm_l_rx=-2.7 + math.sin(dance) * 1.05,
