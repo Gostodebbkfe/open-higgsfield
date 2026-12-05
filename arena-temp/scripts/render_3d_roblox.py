@@ -306,6 +306,24 @@ def add_face_features_3d(
             )
 
 
+def _joint(
+    face_list: list,
+    cam: Camera,
+    local_pos: tuple[float, float, float],
+    anchor: tuple[float, float, float],
+    rx: float, ry: float, rz: float,
+    size: float,
+    color: tuple[int, int, int],
+):
+    """Esfera de junta (ombro/quadril) que sela o vão entre membro e tronco.
+
+    Não é anatômica: serve para o rig não abrir fresta quando o braço gira.
+    """
+    p_local = transform_point(local_pos, anchor, rx, ry, rz)
+    add_box(face_list, cam, p_local[0], p_local[1], p_local[2],
+            size, size, size, color, rx, ry, rz)
+
+
 def add_roblox_character(
     face_list: list,
     cam: Camera,
@@ -320,6 +338,7 @@ def add_roblox_character(
     leg_l_rx: float = 0.0,
     leg_r_rx: float = 0.0,
     head_yaw: float = 0.0,
+    head_pitch: float = 0.0,
     scale: float = 1.0,
     belly_scale: float = 1.0,
     colors: dict | None = None,
@@ -327,10 +346,14 @@ def add_roblox_character(
     has_jetpack: bool = False,
     show_shadow: bool = True,
 ):
-    """Personagem Roblox articulado com proporções de R6.
+    """Personagem Roblox (R6) com rig fechado.
 
-    Todos os membros nascem colados no tronco (sem vão flutuante) e `y` é a
-    altura dos PÉS, então o personagem pisa no chão em vez de flutuar.
+    Regras do rig, válidas para todos os atos do vídeo:
+    - `y` é a altura dos PÉS (o personagem pisa no chão / no pódio);
+    - cada membro nasce na quina exata do tronco, e uma junta cúbica sela o
+      encontro, então girar braço/perna não abre fresta;
+    - cabeça gira em yaw E pitch, com pescoço embutido no tronco;
+    - proporções R6: tronco 2x2, braços/pernas 1x2, cabeça ~1.16.
     """
     if colors is None:
         colors = {
@@ -341,72 +364,83 @@ def add_roblox_character(
         }
 
     s = scale
-    torso_h = 0.95            # altura do tronco
+    torso_w = 0.72            # meia-largura do tronco
+    torso_h = 1.00            # altura do tronco
+    torso_d = 0.40            # meia-profundidade do tronco
     leg_h = 1.00              # comprimento da perna
     arm_h = 1.05              # comprimento do braço
-    head_s = 0.96             # aresta do cubo da cabeça (cabeçona do R6)
+    head_s = 1.00             # aresta do cubo da cabeça
 
     hip_y = y + leg_h * s
     torso_cy = hip_y + torso_h * 0.5 * s
-    shoulder_y = torso_cy + torso_h * 0.42 * s
+    shoulder_y = torso_cy + torso_h * 0.40 * s
     head_cy = torso_cy + torso_h * 0.5 * s + head_s * 0.5 * s
 
+    # --- sombra no chão ---
     if show_shadow:
         add_box(
             face_list, cam,
-            x, max(0.02, y * 0.0 + 0.018), z,
-            0.72 * s * belly_scale, 0.01, 0.52 * s,
+            x, 0.018, z,
+            0.70 * s * belly_scale, 0.01, 0.50 * s,
             (44, 128, 54),
             depth_bias=-0.12,
         )
 
-    # Tronco
+    # --- tronco ---
     add_box(
         face_list, cam,
         x, torso_cy, z,
-        0.72 * s * belly_scale, torso_h * 0.5 * s, 0.40 * s * belly_scale,
+        torso_w * s * belly_scale, torso_h * 0.5 * s, torso_d * s * belly_scale,
         colors["torso"],
         rx=body_pitch, ry=yaw, rz=body_roll,
     )
 
-    # Mochila foguete
+    # --- mochila foguete ---
     if has_jetpack:
-        jp = transform_point((0.0, 0.06 * s, 0.46 * s), (x, torso_cy, z), body_pitch, yaw, body_roll)
+        jp = transform_point((0.0, 0.06 * s, (torso_d + 0.16) * s), (x, torso_cy, z),
+                             body_pitch, yaw, body_roll)
         add_box(face_list, cam, jp[0], jp[1], jp[2],
-                0.50 * s, 0.62 * s, 0.26 * s, (232, 52, 45), body_pitch, yaw, body_roll)
+                0.48 * s, 0.60 * s, 0.24 * s, (232, 52, 45), body_pitch, yaw, body_roll)
         for tx in (-0.26 * s, 0.26 * s):
-            tp = transform_point((tx, -0.02 * s, 0.52 * s), (x, torso_cy, z), body_pitch, yaw, body_roll)
+            tp = transform_point((tx, -0.04 * s, (torso_d + 0.22) * s), (x, torso_cy, z),
+                                 body_pitch, yaw, body_roll)
             add_box(face_list, cam, tp[0], tp[1], tp[2],
-                    0.17 * s, 0.68 * s, 0.17 * s, (238, 242, 246), body_pitch, yaw, body_roll)
+                    0.16 * s, 0.66 * s, 0.16 * s, (238, 242, 246), body_pitch, yaw, body_roll)
 
-    # Cabeça (encaixada no tronco, sem vão)
-    head_pos = transform_point((0.0, head_cy - torso_cy, 0.0), (x, torso_cy, z), body_pitch, yaw, body_roll)
+    # --- pescoço (embutido, evita fresta quando a cabeça inclina) ---
+    neck = transform_point((0.0, torso_h * 0.5 * s - 0.02 * s, 0.0), (x, torso_cy, z),
+                           body_pitch, yaw, body_roll)
+    add_box(face_list, cam, neck[0], neck[1], neck[2],
+            0.30 * s, 0.09 * s, 0.30 * s, colors["head"], body_pitch, yaw, body_roll)
+
+    # --- cabeça: gira em torno do PESCOÇO (yaw + pitch) ---
+    # O deslocamento até o centro da cabeça é rotacionado junto, então o cubo e
+    # as feições continuam no mesmo lugar — nada de rosto descolado do bloco.
+    head_rx = body_pitch + head_pitch
+    head_ry = yaw + head_yaw
+    neck_to_head = (0.0, head_s * 0.5 * s, 0.0)
+    off = rot_z(rot_y(rot_x(neck_to_head, head_rx), head_ry), body_roll)
+    head_pos = (neck[0] + off[0], neck[1] + off[1], neck[2] + off[2])
     add_box(
         face_list, cam,
         head_pos[0], head_pos[1], head_pos[2],
         head_s * 0.5 * s, head_s * 0.5 * s, head_s * 0.5 * s,
         colors["head"],
-        rx=body_pitch, ry=yaw + head_yaw, rz=body_roll,
+        rx=head_rx, ry=head_ry, rz=body_roll,
     )
-    # Pino clássico no topo da cabeça
-    stud = transform_point((0.0, head_s * 0.56 * s, 0.0), head_pos, body_pitch, yaw + head_yaw, body_roll)
-    add_box(
-        face_list, cam,
-        stud[0], stud[1], stud[2],
-        0.22 * s, 0.07 * s, 0.22 * s,
-        colors["head"],
-        rx=body_pitch, ry=yaw + head_yaw, rz=body_roll,
-    )
+    # pino clássico no topo
+    stud = transform_point((0.0, head_s * 0.56 * s, 0.0), head_pos, head_rx, head_ry, body_roll)
+    add_box(face_list, cam, stud[0], stud[1], stud[2],
+            0.20 * s, 0.07 * s, 0.20 * s, colors["head"], head_rx, head_ry, body_roll)
     add_face_features_3d(
         face_list, cam,
         head_pos, head_s * s,
-        body_pitch, yaw + head_yaw, body_roll,
+        head_rx, head_ry, body_roll,
         expression=expression,
     )
 
-    # Braços: pivô exatamente na quina do ombro (sem furo entre braço e tronco)
-    # Ombro na borda do tronco: braço encosta, não atravessa nem flutua
-    shoulder_x = (0.72 * belly_scale + 0.17) * s
+    # --- braços (pivô no ombro + junta que sela o vão) ---
+    shoulder_x = (torso_w * belly_scale + 0.17) * s
     for side, a_rx, a_rz in ((-1.0, arm_l_rx, arm_l_rz), (1.0, arm_r_rx, arm_r_rz)):
         sh_world = transform_point((side * shoulder_x, shoulder_y - torso_cy, 0.0),
                                    (x, torso_cy, z), body_pitch, yaw, body_roll)
@@ -418,11 +452,19 @@ def add_roblox_character(
             rx=body_pitch + a_rx, ry=yaw, rz=body_roll + a_rz,
             pivot_offset=(0.0, -arm_h * 0.5 * s, 0.0),
         )
+        # junta: mesmo pivô do braço, cubo centrado no ombro
+        p_joint = transform_point((0.0, 0.0, 0.0), sh_world,
+                                  body_pitch + a_rx, yaw, body_roll + a_rz)
+        add_box(face_list, cam, p_joint[0], p_joint[1], p_joint[2],
+                0.185 * s, 0.185 * s, 0.185 * s,
+                darken_color(colors["arms"], 0.9),
+                body_pitch + a_rx, yaw, body_roll + a_rz,
+                depth_bias=-0.02)
 
-    # Pernas: pivô no quadril, encostadas no tronco (antes sobrava um degrau)
-    leg_x = 0.175 * s * belly_scale
+    # --- pernas (pivô no quadril + junta) ---
+    hip_x = 0.175 * s * belly_scale
     for side, l_rx in ((-1.0, leg_l_rx), (1.0, leg_r_rx)):
-        hip_world = transform_point((side * leg_x, hip_y - torso_cy, 0.0),
+        hip_world = transform_point((side * hip_x, hip_y - torso_cy, 0.0),
                                     (x, torso_cy, z), body_pitch, yaw, body_roll)
         add_box(
             face_list, cam,
@@ -432,6 +474,12 @@ def add_roblox_character(
             rx=body_pitch + l_rx, ry=yaw, rz=body_roll,
             pivot_offset=(0.0, -leg_h * 0.5 * s, 0.0),
         )
+        p_joint = transform_point((0.0, 0.0, 0.0), hip_world, body_pitch + l_rx, yaw, body_roll)
+        add_box(face_list, cam, p_joint[0], p_joint[1], p_joint[2],
+                0.19 * s, 0.19 * s, 0.20 * s,
+                darken_color(colors["legs"], 0.9),
+                body_pitch + l_rx, yaw, body_roll,
+                depth_bias=-0.02)
 
 
 def add_burger_3d(face_list: list, cam: Camera, cx: float, cy: float, cz: float, scale: float = 1.0, ry: float = 0.0):
@@ -645,6 +693,7 @@ def render_single_frame(f: int) -> None:
             leg_l_rx=-math.sin(walk_w) * 0.8,
             leg_r_rx=math.sin(walk_w) * 0.8,
             head_yaw=math.sin(lt * 2.5) * 0.25,
+            head_pitch=math.sin(walk_w * 2.0) * 0.10,
             expression="happy",
         )
         # Placa de largada 3D ao lado
@@ -677,6 +726,7 @@ def render_single_frame(f: int) -> None:
             arm_r_rx=-2.5 if cy > 0.2 else -math.sin(lt * 12) * 0.9,
             leg_l_rx=0.8 if cy > 0.2 else math.sin(lt * 12) * 0.9,
             leg_r_rx=-0.8 if cy > 0.2 else -math.sin(lt * 12) * 0.9,
+            head_pitch=-0.18 if cy > 0.2 else math.sin(lt * 3.0) * 0.08,
             expression=expr,
         )
         # Estrelinhas 3D girando na cabeça quando fica tonto
@@ -753,6 +803,7 @@ def render_single_frame(f: int) -> None:
             leg_l_rx=math.sin(lt * 7.0) * 0.6,
             leg_r_rx=-math.sin(lt * 7.0) * 0.6,
             head_yaw=chew * 0.18,
+            head_pitch=-0.14 + math.sin(lt * 6.0) * 0.06,
             belly_scale=belly,
             expression="chomp",
         )
@@ -838,6 +889,7 @@ def render_single_frame(f: int) -> None:
             leg_l_rx=math.sin(dance) * 0.95,
             leg_r_rx=-math.sin(dance) * 0.95,
             head_yaw=math.sin(dance * 1.5) * 0.35,
+            head_pitch=math.sin(dance * 2.0) * 0.16,
             expression="happy",
             show_shadow=False,
         )
