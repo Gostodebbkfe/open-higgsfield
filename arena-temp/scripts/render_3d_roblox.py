@@ -500,35 +500,80 @@ def add_burger_3d(face_list: list, cam: Camera, cx: float, cy: float, cz: float,
 
 
 # ---------- Construção do Cenário Base ----------
-def build_static_world(face_list: list, cam: Camera, t: float):
-    """Adiciona a ilha Obby estilo Roblox: piso xadrez colorido, árvores low-poly, moedas giratórias."""
-    # Piso xadrez de blocos 3D
+def build_static_world(face_list: list, cam: Camera, t: float, travel: float = 0.0):
+    """Ilha Obby em 3D infinito (reciclado): tudo se desloca em Z com `travel`.
+
+    O personagem fica parado no quadro e o MUNDO passa por ele, então a
+    caminhada lê como deslocamento real em um cenário 3D contínuo.
+    """
+    SPACING = 2.4
+    N_TILES = 10                 # comprimento do corredor reciclado
+
+    # --- piso xadrez rolando ---
     for gx in range(-3, 4):
-        for gz in range(-2, 4):
-            cx = gx * 2.4
-            cz = gz * 2.4
-            is_even = (gx + gz) % 2 == 0
+        for gzz in range(-2, N_TILES - 2):
+            base_z = gzz * SPACING + travel
+            # desloca para o intervalo [0, N_TILES*SPACING) e recicla
+            cz = ((base_z - 0.0) % (N_TILES * SPACING)) - 3.0 * SPACING
+            if cz > 6.0 * SPACING:
+                continue
+            cx = gx * SPACING
+            tile_row = int(round((cz + 3.0 * SPACING) / SPACING))
+            is_even = (gx + tile_row) % 2 == 0
             col = (75, 205, 85) if is_even else (58, 178, 72)
             add_box(face_list, cam, cx, -0.45, cz, 1.19, 0.45, 1.19, col)
 
-    # Árvores estilo Roblox nas laterais traseiras
-    for tx, tz, th in ((-6.2, 4.8, 1.0), (6.2, 4.8, 1.15), (-6.0, -1.8, 0.9)):
-        sway = math.sin(t * 2.0 + tx) * 0.05
-        # Tronco
+    # --- árvores em 3D nas laterais, recicladas ---
+    for i in range(10):
+        tz0 = i * 9.0 - 4.0
+        tz = ((tz0 + travel) % 90.0) - 12.0
+        if tz < -12.0 or tz > 34.0:
+            continue
+        side = -1.0 if i % 2 == 0 else 1.0
+        tx = side * (6.6 + (i % 3) * 1.3)
+        th = 0.85 + (i % 4) * 0.12
+        sway = math.sin(t * 2.0 + i) * 0.05
         add_box(face_list, cam, tx, 1.1 * th, tz, 0.42, 1.1 * th, 0.42, (140, 88, 48))
-        # Copa em camadas de cubos verdes
         add_box(face_list, cam, tx, 2.5 * th, tz, 1.35, 0.75, 1.35, (60, 185, 65), rz=sway)
         add_box(face_list, cam, tx, 3.5 * th, tz, 0.95, 0.60, 0.95, (85, 215, 75), rz=sway * 1.4)
 
-    # Cubos flutuantes decorativos estilo Obby no fundo
-    obby_cubes = [
-        (-4.5, 4.2, 5.5, (255, 90, 180), 1.8),
-        ( 4.5, 4.6, 5.5, (70, 210, 255), 2.2),
-        ( 0.0, 5.5, 6.8, (255, 215, 45), 2.5),
-    ]
-    for ox, oy, oz, ocol, ospd in obby_cubes:
+    # --- blocos Obby flutuantes (tudo 3D, não decalque) ---
+    for i, (ox, oy, ocol, ospd) in enumerate((
+        (-4.6, 4.2, (255, 90, 180), 1.8),
+        (4.6, 4.6, (70, 210, 255), 2.2),
+        (0.0, 5.6, (255, 215, 45), 2.5),
+        (-2.4, 3.4, (120, 240, 170), 2.0),
+    )):
+        oz0 = 8.0 + i * 11.0
+        # só aparecem longe, para não tapar o personagem no primeiro plano
+        oz = ((oz0 + travel) % 40.0) + 12.0
+        bx = ox + math.sin(t * 0.8 + i) * 0.35
         by = oy + math.sin(t * ospd + ox) * 0.45
-        add_box(face_list, cam, ox, by, oz, 0.62, 0.62, 0.62, ocol, rx=t * 0.7, ry=t * 1.3)
+        add_box(face_list, cam, bx, by, oz, 0.62, 0.62, 0.62, ocol, rx=t * 0.7, ry=t * 1.3)
+
+    # --- moedas 3D girando (Obby clássico) ---
+    for i in range(8):
+        mz0 = i * 11.5 + 4.0
+        mz = ((mz0 + travel) % 92.0) - 8.0
+        if mz < -8.0 or mz > 20.0:
+            continue
+        mx = -2.6 if i % 2 == 0 else 2.6
+        my = 1.35 + math.sin(t * 2.2 + i) * 0.12
+        add_box(face_list, cam, mx, my, mz, 0.26, 0.26, 0.26, (255, 205, 35),
+                ry=t * 3.2 + i)
+
+    # --- nuvens 3D no céu (blocos, com paralaxe própria) ---
+    for i in range(7):
+        nz0 = i * 16.0
+        nz = ((nz0 + travel * 0.45) % 112.0) + 6.0
+        nx = -10.0 + (i % 4) * 6.6 + math.sin(t * 0.25 + i) * 0.8
+        ny = 8.4 + (i % 3) * 1.5
+        nw = 1.5 + (i % 3) * 0.4
+        add_box(face_list, cam, nx, ny, nz, nw, 0.42, 0.85, (252, 253, 255))
+        add_box(face_list, cam, nx + 0.55, ny + 0.42, nz, nw * 0.55, 0.34, 0.6, (255, 255, 255))
+
+    # --- sol 3D no céu ---
+    add_box(face_list, cam, 8.5, 9.4, 30.0, 1.15, 1.15, 1.15, (255, 232, 90), ry=t * 0.3)
 
 
 # ---------- Cenas e Roteiro ----------
@@ -543,24 +588,13 @@ SCENES = [
 
 
 def draw_background_and_ui(img: Image.Image, draw: ImageDraw.ImageDraw, t: float, act: int, title: str, subtitle: str):
-    """Desenha nuvens em estilo bloco no céu e o letreiro estilo Roblox Shorts."""
-    # Sol brilhante com aura
-    sun_x, sun_y = int(W * 0.84), int(H * 0.14)
-    pulse = int(math.sin(t * 3.0) * 8)
-    draw.ellipse([sun_x - 82 - pulse, sun_y - 82 - pulse, sun_x + 82 + pulse, sun_y + 82 + pulse], fill=(255, 245, 165))
-    draw.ellipse([sun_x - 62, sun_y - 62, sun_x + 62, sun_y + 62], fill=(255, 230, 75), outline=(255, 255, 200), width=4)
-
-    # Nuvens em blocos (retângulos brancos que se movem suavemente)
-    clouds = [
-        (180, 260, 220, 64, 18.0),
-        (720, 340, 260, 72, -14.0),
-        (420, 190, 190, 54, 11.0),
-    ]
-    for cx0, cy0, cw, ch, cspd in clouds:
-        cx = int((cx0 + t * cspd) % (W + 300)) - 150
-        draw.rectangle([cx, cy0 + 12, cx + cw, cy0 + ch + 12], fill=(195, 230, 250))
-        draw.rectangle([cx, cy0, cx + cw, cy0 + ch], fill=(255, 255, 255))
-        draw.rectangle([cx + 35, cy0 - 28, cx + cw - 45, cy0 + 10], fill=(255, 255, 255))
+    """Céu em degradê (o único elemento 2D) — sol e nuvens são blocos 3D."""
+    for y in range(0, H, 4):
+        k = y / H
+        r = int(96 + 62 * (1.0 - k))
+        g = int(178 + 52 * (1.0 - k))
+        b = int(246 + 8 * (1.0 - k))
+        draw.rectangle([0, y, W, y + 4], fill=(r, g, b))
 
 
 def draw_overlay_captions(draw: ImageDraw.ImageDraw, t: float, act: int, title: str, subtitle: str):
@@ -634,11 +668,17 @@ def render_single_frame(f: int) -> None:
     tgt_x = 0.0
     tgt_y = 1.6
     tgt_z = 0.8
-    if act in (1, 4):
-        # O personagem manda no quadro: câmera mais baixa, mais perto e mirando
-        # no tronco. O alvo em X acompanha a caminhada dele, senão ele escorrega
-        # para a borda do enquadramento.
-        follow_x = math.sin(lt * 0.7) * 1.8 if act == 1 else math.sin(lt * 1.6) * 0.35
+    if act == 1:
+        # Ele caminha na direção da câmera e o cenário 3D escoa ao redor: assim
+        # o rosto aparece e o deslocamento é lido no mundo, não na pose.
+        cam_x = math.sin(lt * 0.40) * 1.10
+        cam_y = 2.70 + math.sin(t * 0.8) * 0.08
+        cam_z = -8.5 + math.sin(lt * 0.30) * 0.30
+        tgt_x = 0.0
+        tgt_y = 1.62
+        tgt_z = 0.9
+    elif act == 4:
+        follow_x = math.sin(lt * 1.6) * 0.35
         cam_x = follow_x * 0.35
         tgt_x = follow_x * 0.85
         cam_y = 2.7 + math.sin(t * 0.3) * 0.35
@@ -671,34 +711,56 @@ def render_single_frame(f: int) -> None:
     cam = Camera(pos=(cam_x, cam_y, cam_z), target=(tgt_x, tgt_y, tgt_z), fov=1050.0)
     faces: list = []
 
+    # Deslocamento do mundo: o personagem anda, o cenário 3D passa por ele.
+    # Ato 1 é a caminhada de verdade; os outros atos ficam parados no lugar.
+    travel = 0.0
+    if act == 1:
+        # Passada de ~1,15 s: 4 passos por ciclo, velocidade constante
+        travel = -lt * 2.55
+
     # Mundo 3D base
-    build_static_world(faces, cam, t)
+    build_static_world(faces, cam, t, travel)
 
     # Animação 3D específica de cada um dos 6 atos
     if act == 1:
-        # Ato 1: Entrada confiante, aceno para a câmera e caminhada engraçada
-        walk_w = lt * 6.5
-        cx = math.sin(lt * 0.7) * 1.8
-        cz = 0.2 + math.cos(lt * 0.7) * 0.8
-        cy = abs(math.sin(walk_w)) * 0.35
-        yaw = math.sin(lt * 0.7) * 0.45
-        # Acena com o braço direito enquanto caminha
-        wave_arm = -2.4 + math.sin(lt * 10.0) * 0.45 if int(lt) % 4 < 2 else -math.sin(walk_w) * 0.75
+        # Ato 1: caminhada de verdade — passada longa, tronco balançando e
+        # quique no passo. Ele anda em direção à câmera e o mundo passa.
+        walk_w = lt * 5.2                      # cadência dos passos
+        stride = math.sin(walk_w)              # -1..1 (perna esquerda/direita)
+        bob = abs(math.sin(walk_w)) * 0.26     # quique no passo
+        lean = 0.05 + abs(stride) * 0.03
+        side_sway = math.sin(lt * 0.8) * 0.42
+        # Acena de vez em quando, sem parar de andar
+        waving = (lt % 9.0) < 2.4
+        arm_r = -2.5 + math.sin(lt * 11.0) * 0.35 if waving else -stride * 0.80
         add_roblox_character(
-            faces, cam, cx, cy, cz,
-            yaw=yaw,
-            body_roll=math.sin(walk_w) * 0.08,
-            arm_l_rx=math.sin(walk_w) * 0.75,
-            arm_r_rx=wave_arm,
-            leg_l_rx=-math.sin(walk_w) * 0.8,
-            leg_r_rx=math.sin(walk_w) * 0.8,
-            head_yaw=math.sin(lt * 2.5) * 0.25,
-            head_pitch=math.sin(walk_w * 2.0) * 0.10,
+            faces, cam,
+            side_sway, bob, 0.0,
+            # de frente para a câmera (yaw 0 = face em -Z), com gingado
+            yaw=math.sin(lt * 0.7) * 0.16,
+            body_pitch=lean,
+            body_roll=math.sin(walk_w) * 0.07,
+            arm_l_rx=stride * 0.80,
+            arm_r_rx=arm_r,
+            arm_l_rz=-0.08,
+            arm_r_rz=0.08,
+            leg_l_rx=-stride * 0.85,
+            leg_r_rx=stride * 0.85,
+            head_yaw=math.sin(lt * 1.6) * 0.28,
+            head_pitch=0.05 + math.sin(walk_w * 2.0) * 0.08,
             expression="happy",
         )
-        # Placa de largada 3D ao lado
-        add_box(faces, cam, -3.2, 1.4, -0.5, 0.18, 1.4, 0.18, (220, 220, 230))
-        add_box(faces, cam, -3.2, 2.7, -0.5, 1.1, 0.55, 0.22, (255, 200, 35))
+        # Poeira 3D levantando a cada pisada (vende o deslocamento)
+        for pi in range(6):
+            ph = ((lt * 2.6) + pi * 0.17) % 1.0
+            puff_life = ph
+            psize = 0.10 + puff_life * 0.16
+            py = 0.06 + puff_life * 0.42
+            px = side_sway + (0.28 if pi % 2 == 0 else -0.28) + math.sin(pi * 2.3) * 0.12
+            add_box(faces, cam, px, py, 0.30 - puff_life * 0.25,
+                    psize, psize * 0.7, psize,
+                    (226, 232, 240), depth_bias=-0.05)
+        # (a placa fixa saiu: agora o cenário 3D inteiro se desloca)
 
     elif act == 2:
         # Ato 2: O Martelo / Barra Giratória Gigante!
