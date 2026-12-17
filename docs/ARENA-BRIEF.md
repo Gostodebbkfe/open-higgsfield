@@ -10,7 +10,7 @@ Antes de produzir qualquer coisa, leia nesta ordem:
 3. Este briefing.
 
 ## Referência visual obrigatória
-Use exatamente o arquivo `referencesbryan-approved-style.png), localizado na raiz da branch `bryan-visual-base`.
+Use exatamente o arquivo `referencesbryan-approved-style.png`, localizado na raiz da branch `bryan-visual-base`.
 
 Atenção: o nome atual do arquivo não contém uma pasta `references/`. Não procure `references/bryan-approved-style.png`, não crie uma cópia com outro nome e não substitua a referência por uma imagem gerada. Se o arquivo da raiz não puder ser acessado, pare e informe o problema antes de modelar.
 
