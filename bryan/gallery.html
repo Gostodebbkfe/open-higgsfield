@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bryan — galeria 3D</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #080c15; color: #eef0f6;
+         font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 56px 40px 24px; max-width: 1240px; margin: 0 auto; }
+  h1 { font-size: 44px; letter-spacing: .06em; margin: 0 0 6px; }
+  h1 span { color: #e88a4a; }
+  p.lead { color: #96a0b4; max-width: 780px; line-height: 1.55; margin: 8px 0 0; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 40px 80px;
+          display: grid; gap: 28px; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+  .card { margin: 0; background: #0d131f; border: 1px solid #1d2637; border-radius: 14px;
+           overflow: hidden; }
+  .card img, .card video { display: block; width: 100%; height: auto; background: #06090f; }
+  figcaption { padding: 14px 18px 18px; display: grid; gap: 4px; }
+  figcaption b { font-size: 14px; color: #e88a4a; letter-spacing: .04em; }
+  figcaption span { font-size: 13px; color: #96a0b4; line-height: 1.45; }
+  footer { max-width: 1240px; margin: 0 auto; padding: 0 40px 60px; color: #6b7688;
+            font-size: 13px; line-height: 1.6; }
+  a { color: #e88a4a; }
+</style>
+</head>
+<body>
+<header>
+  <h1>BRY<span>A</span>N · galeria 3D</h1>
+  <p class="lead">Personagem 3D construído em geometria procedural (malha, rig e materiais em código,
+  sem sprites nem planos 2D) e o quarto do cenário aprovado. Todas as imagens são renders de
+  inspeção do mesmo modelo; o teste de animação usa o rig do corpo e do rosto.</p>
+</header>
+<main>
+<figure class="card">
+      <video src="renders/animation_test.mp4" autoplay loop muted playsinline controls></video>
+      <figcaption><b>animation_test.mp4</b><span>Teste de animação (4,4 s) — acordar, bocejar, levantar, andar</span></figcaption>
+    </figure><figure class="card">
+      <img src="renders/turnaround.png" alt="Turnaround — frente, 3/4, perfil e costas" loading="lazy">
+      <figcaption><b>turnaround.png</b><span>Turnaround — frente, 3/4, perfil e costas</span></figcaption>
+    </figure><figure class="card">
+      <img src="renders/expressions.png" alt="Folha de expressões — neutro, alegria, tristeza, surpresa, sono, preocupação, bocejo" loading="lazy">
+      <figcaption><b>expressions.png</b><span>Folha de expressões — neutro, alegria, tristeza, surpresa, sono, preocupação, bocejo</span></figcaption>
+    </figure><figure class="card">
+      <img src="renders/poses.png" alt="Poses — repouso, alongamento, sentado na cama, caminhada, aceno" loading="lazy">
+      <figcaption><b>poses.png</b><span>Poses — repouso, alongamento, sentado na cama, caminhada, aceno</span></figcaption>
+    </figure><figure class="card">
+      <img src="renders/closeups.png" alt="Close-ups do rosto" loading="lazy">
+      <figcaption><b>closeups.png</b><span>Close-ups do rosto</span></figcaption>
+    </figure><figure class="card">
+      <img src="renders/room.png" alt="Quarto em 3D — visão ampla com luz da lua" loading="lazy">
+      <figcaption><b>room.png</b><span>Quarto em 3D — visão ampla com luz da lua</span></figcaption>
+    </figure><figure class="card">
+      <img src="renders/room_window.png" alt="Quarto — janela, cortinas e luar" loading="lazy">
+      <figcaption><b>room_window.png</b><span>Quarto — janela, cortinas e luar</span></figcaption>
+    </figure><figure class="card">
+      <img src="renders/mise_en_scene.png" alt="Personagem dentro do quarto" loading="lazy">
+      <figcaption><b>mise_en_scene.png</b><span>Personagem dentro do quarto</span></figcaption>
+    </figure><figure class="card">
+      <img src="renders/lighting_materials.png" alt="Iluminação — luar, luminária e estúdio" loading="lazy">
+      <figcaption><b>lighting_materials.png</b><span>Iluminação — luar, luminária e estúdio</span></figcaption>
+    </figure><figure class="card">
+      <img src="renders/materials.png" alt="Paleta de materiais" loading="lazy">
+      <figcaption><b>materials.png</b><span>Paleta de materiais</span></figcaption>
+    </figure>
+</main>
+<footer>
+  Modelos: <code>bryan/models/bryan.glb</code> (com skin e hierarquia de juntas) e
+  <code>bryan/models/room.glb</code>. Código: <code>bryan/src/bryan3d/</code>
+  (character.py, room.py, rig.py, render.py, poses.py, anim.py).
+</footer>
+</body>
+</html>
