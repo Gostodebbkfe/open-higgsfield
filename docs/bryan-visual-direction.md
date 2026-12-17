@@ -1,7 +1,7 @@
 # Bryan — direção visual aprovada
 
 ## Fonte visual obrigatória
-Usar `references/bryan-approved-style.png` como referência principal assim que o arquivo for adicionado. Preservar a identidade do Bryan; não inventar um design alternativo.
+Usar `referencesbryan-approved-style.png` (na raiz desta branch) como referência principal. Preservar a identidade do Bryan; não inventar um design alternativo.
 
 ## Linguagem visual
 - Personagem cartoon 3D estilizado, com acabamento low-poly controlado e geometria facetada rica em detalhes.
