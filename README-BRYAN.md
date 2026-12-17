@@ -3,9 +3,9 @@
 Esta branch organiza o desenvolvimento do projeto Bryan dentro do OpenHiggsfield, sem alterar a aplicação principal.
 
 ## Referência visual
-Arquivo esperado: `references/bryan-approved-style.png`
+Arquivo aprovado: `referencesbryan-approved-style.png` (na raiz desta branch).
 
-A imagem aprovada deve ser adicionada nesse caminho. Não substitua a referência por uma descrição textual nem por uma imagem gerada diferente.
+A referência visual aprovada deve ser preservada. Não a substitua por uma descrição textual nem por uma imagem gerada diferente.
 
 ## Documentação
 - `docs/bryan-visual-direction.md`: direção visual e critérios de aprovação.
