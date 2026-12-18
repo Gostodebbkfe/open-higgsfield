@@ -1,4 +1,4 @@
-"""Novo cabelo do Bryan — construção do zero (proposta, ainda não aplicada).
+"""Cabelo definitivo do Bryan — construção nova, aplicada ao modelo.
 
 Substitui os 48 tufos em cunha do modelo antigo (pontiagudos, soltos e com
 borda reta na testa) por quatro elementos que trabalham juntos:
@@ -17,10 +17,13 @@ As mechas são distribuídas por ``strand_layout`` em camadas com variação
 determinística (topo, coroa, média, baixa, franja e nuca), o que dá
 sobreposição irregular em vez de anéis concêntricos.
 
-Para avaliar sem trocar o modelo definitivo::
+``character.hair_meshes`` apenas delega para ``hair_meshes`` daqui (import local,
+para não criar ciclo de importação) e devolve uma única malha presa ao osso ``head``.
 
-    import bryan3d.character as C, bryan3d.hair2 as H
-    C.hair_meshes = H.hair_meshes      # só nesta sessão
+Para renderizar com a construção antiga (só comparação)::
+
+    import importlib, bryan3d.character as C
+    importlib.reload(C)
 """
 from __future__ import annotations
 

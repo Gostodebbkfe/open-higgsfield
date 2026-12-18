@@ -128,7 +128,9 @@ def build_board():
 
 
 GALLERY_ITEMS = [
-    ("animation_test.mp4", "Teste de animação (4,4 s) — acordar, bocejar, levantar, andar"),
+    # O teste de animação (animation_test.mp4) fica fora da galeria enquanto a
+    # animação não for aprovada: o vídeo atual é de antes do cabelo/olhos novos.
+    # ("animation_test.mp4", "Teste de animação (4,4 s) — acordar, bocejar, levantar, andar"),
     ("turnaround.png", "Turnaround — frente, 3/4, perfil e costas"),
     ("expressions.png", "Folha de expressões — neutro, alegria, tristeza, surpresa, sono, preocupação, bocejo"),
     ("poses.png", "Poses — repouso, alongamento, sentado na cama, caminhada, aceno"),
@@ -190,7 +192,8 @@ def build_gallery():
   <h1>BRY<span>A</span>N · galeria 3D</h1>
   <p class="lead">Personagem 3D construído em geometria procedural (malha, rig e materiais em código,
   sem sprites nem planos 2D) e o quarto do cenário aprovado. Todas as imagens são renders de
-  inspeção do mesmo modelo; o teste de animação usa o rig do corpo e do rosto.</p>
+  inspeção do mesmo modelo. O teste de animação, que usa o rig do corpo e do rosto,
+  entra na galeria depois da aprovação da animação.</p>
 </header>
 <main>
 {''.join(cards)}

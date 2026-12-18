@@ -511,18 +511,6 @@ def mouth_meshes():
 # --------------------------------------------------------------------------- #
 # hair
 # --------------------------------------------------------------------------- #
-def hairline_t(az):
-    """Height of the hairline at azimuth `az` (0 = front, pi = back), in head radii."""
-    a = math.degrees(az) % 360.0
-    front = 1.0 - min(abs(((a + 180) % 360) - 180) / 90.0, 1.0)
-    back = 1.0 - min(abs(a - 180) / 90.0, 1.0)
-    t = -0.13 + 0.74 * front**1.5 - 0.46 * back**1.05
-    t -= 0.03 * math.exp(-((a / 24.0) ** 2))
-    # choppy fringe: the rim dips into spikes across the forehead
-    t -= 0.045 * front**1.4 * (0.5 + 0.5 * math.sin(math.radians(a * 7.0 + 20.0)))
-    return t
-
-
 def skull_dir(az, el):
     return np.array([math.cos(el) * math.sin(az), math.sin(el), math.cos(el) * math.cos(az)])
 
@@ -551,149 +539,19 @@ def head_param_point(az, t, offset=0.0):
 
 
 def skull_surface(az, t, offset=0.0):
+    """Ponto na superfície do crânio (usado pelo cabelo)."""
     return head_param_point(az, t, offset)
 
 
-def hair_cap():
-    """Shell that hides the scalp: hugs the warped skull from the hairline up."""
-    def fn(u, v):
-        az = u * 2 * math.pi
-        t0 = hairline_t(az)
-        t = t0 + (1.0 - t0) * (1.0 - (1.0 - v) ** 1.55)
-        t = min(t, 0.995)
-        return skull_surface(az, t, 0.020)
-
-    def fn_inner(u, v):
-        az = u * 2 * math.pi
-        t0 = hairline_t(az)
-        t = t0 + (1.0 - t0) * (1.0 - (1.0 - v) ** 1.55)
-        t = min(t, 0.995)
-        return skull_surface(az, t, -0.004)
-
-    cap = _surface(fn, 36, 10, "hair", True, close_u=True, pole_top=True)
-    inner = _surface(fn_inner, 36, 10, "hair_deep", True, close_u=True, pole_top=True)
-    rim = quad_strip(cap.verts[:36], inner.verts[:36], mat="hair_deep", smooth=False)
-    return merge(cap, inner, rim, name="hair_cap")
-
-
-def hair_clump(az_deg, el_deg, length, width, thick, bend, mat="hair", lift=1.0, twist=0.0):
-    hsc = HEAD_R[0] / 0.143
-    length, width, thick = length * hsc, width * hsc, thick * hsc
-    az, el = math.radians(az_deg), math.radians(el_deg)
-    base = skull_surface(az, math.sin(el), 0.014)
-    d = skull_dir(az, el)
-    nrm = normalize(d / HEAD_R)
-    up = np.array([0.0, 1.0, 0.0])
-    grow = normalize(nrm * 0.62 + up * (0.38 * lift) + np.array([0, 0.10, 0]))
-    tip = base + grow * length + up * (bend * length)
-    ctrl = base + grow * (length * 0.55) + up * (bend * length * 0.30)
-    ts = [0.0, 0.30, 0.58, 0.84, 1.0]
-    wf = [1.0, 1.07, 0.86, 0.44, 0.04]
-    tf = [1.0, 1.0, 0.92, 0.52, 0.05]
-    pts = [(1 - t) ** 2 * base + 2 * (1 - t) * t * ctrl + t**2 * tip for t in ts]
-    tans = []
-    for i in range(len(pts)):
-        if i == 0:
-            tg = pts[1] - pts[0]
-        elif i == len(pts) - 1:
-            tg = pts[-1] - pts[-2]
-        else:
-            tg = pts[i + 1] - pts[i - 1]
-        tans.append(normalize(tg))
-    side = normalize(np.cross(tans[0], up))
-    if np.linalg.norm(side) < 0.2:
-        side = normalize(np.cross(tans[0], np.array([0.0, 0.0, 1.0])))
-    rings = []
-    for i, (p, tg, w, th) in enumerate(zip(pts, tans, wf, tf)):
-        side = normalize(side - np.dot(side, tg) * tg)
-        front = normalize(np.cross(side, tg))
-        ww = width * 0.5 * w
-        tt = thick * 0.5 * th
-        ang = twist * i
-        sx = side * math.cos(ang) + front * math.sin(ang)
-        fz = front * math.cos(ang) - side * math.sin(ang)
-        rings.append([p - sx * ww - fz * tt, p + sx * ww - fz * tt, p + sx * ww + fz * tt, p - sx * ww + fz * tt])
-    verts = np.array([v for ring in rings for v in ring] + [tip])
-    tip_i = len(verts) - 1
-    tris, mats = [(0, 2, 1), (0, 3, 2)], ["hair_deep", "hair_deep"]
-    nf = ["hair_deep", mat, mat, "hair_deep"]
-    for i in range(len(rings) - 1):
-        a, b = i * 4, (i + 1) * 4
-        for k in range(4):
-            k2 = (k + 1) % 4
-            tris += [(a + k, a + k2, b + k2), (a + k, b + k2, b + k)]
-            mats += [nf[k], nf[k]]
-    last = (len(rings) - 1) * 4
-    for k in range(4):
-        k2 = (k + 1) % 4
-        tris.append((last + k, last + k2, tip_i))
-        mats.append(nf[k])
-    m = Mesh(verts, np.array(tris, np.int32), mats, np.array([False] * len(tris)), "clump")
-    return _orient_outward(m)
-
-
-def _hair_layers():
-    """(az, el, length, width, thick, bend, mat, lift, twist) — layered locks."""
-    out = []
-    # crown layer: big angular chunks sweeping up and back
-    crown = [(0, 78, 0.105, 0.130, 0.070, 0.46, "hair_hi", 1.05, 0.14),
-             (38, 74, 0.100, 0.125, 0.068, 0.44, "hair", 1.05, -0.12),
-             (-38, 74, 0.100, 0.125, 0.068, 0.44, "hair_hi", 1.05, -0.12),
-             (76, 68, 0.094, 0.120, 0.066, 0.38, "hair", 0.95, 0.12),
-             (-76, 68, 0.094, 0.120, 0.066, 0.38, "hair_hi", 0.95, 0.12),
-             (114, 62, 0.090, 0.118, 0.066, 0.30, "hair_hi", 0.88, 0.0),
-             (-114, 62, 0.090, 0.118, 0.066, 0.30, "hair", 0.88, 0.0),
-             (152, 56, 0.086, 0.120, 0.068, 0.22, "hair", 0.82, 0.0),
-             (-152, 56, 0.086, 0.120, 0.068, 0.22, "hair_hi", 0.82, 0.0),
-             (180, 52, 0.082, 0.122, 0.070, 0.18, "hair", 0.78, 0.0)]
-    out += crown
-    # second crown tier, smaller chips filling the silhouette
-    tier2 = [(20, 88, 0.070, 0.090, 0.055, 0.52, "hair_hi", 1.15, 0.18),
-             (-20, 88, 0.070, 0.090, 0.055, 0.52, "hair", 1.15, -0.18),
-             (58, 84, 0.068, 0.088, 0.052, 0.44, "hair", 1.1, 0.14),
-             (-58, 84, 0.068, 0.088, 0.052, 0.44, "hair_hi", 1.1, -0.14),
-             (100, 78, 0.064, 0.086, 0.052, 0.34, "hair_hi", 1.0, 0.1),
-             (-100, 78, 0.064, 0.086, 0.052, 0.34, "hair", 1.0, 0.1),
-             (140, 72, 0.062, 0.088, 0.054, 0.26, "hair", 0.92, 0.0),
-             (-140, 72, 0.062, 0.088, 0.054, 0.26, "hair_hi", 0.92, 0.0)]
-    out += tier2
-    # mid layer: fans outward around the skull
-    mid = [(18, 44, 0.086, 0.112, 0.056, 0.26, "hair", 0.60, 0.22),
-           (-18, 44, 0.086, 0.112, 0.056, 0.26, "hair_hi", 0.60, -0.22),
-           (58, 42, 0.082, 0.106, 0.054, 0.22, "hair_hi", 0.55, 0.24),
-           (-58, 42, 0.082, 0.106, 0.054, 0.22, "hair", 0.55, -0.24),
-           (100, 38, 0.078, 0.104, 0.056, 0.16, "hair", 0.48, 0.12),
-           (-100, 38, 0.078, 0.104, 0.056, 0.16, "hair_hi", 0.48, -0.12),
-           (142, 34, 0.074, 0.106, 0.058, 0.10, "hair_hi", 0.42, 0.0),
-           (-142, 34, 0.074, 0.106, 0.058, 0.10, "hair", 0.42, 0.0),
-           (180, 32, 0.072, 0.108, 0.058, 0.06, "hair", 0.38, 0.0)]
-    out += mid
-    # bangs: hang down over the forehead (kept clear of the brows)
-    bangs = [(0, 58, 0.054, 0.104, 0.046, -0.10, "hair", -1.92, 0.16),
-             (24, 60, 0.052, 0.096, 0.044, -0.09, "hair_hi", -1.88, 0.13),
-             (-24, 60, 0.052, 0.096, 0.044, -0.09, "hair", -1.88, -0.13),
-             (48, 55, 0.050, 0.092, 0.042, -0.10, "hair", -1.74, 0.10),
-             (-48, 55, 0.050, 0.092, 0.042, -0.10, "hair_hi", -1.74, -0.10),
-             (70, 47, 0.048, 0.084, 0.040, -0.12, "hair_hi", -1.64, 0.09),
-             (-70, 47, 0.048, 0.084, 0.040, -0.12, "hair", -1.64, -0.09)]
-    out += bangs
-    # sideburns + nape
-    side = [(84, -4, 0.050, 0.062, 0.036, -0.55, "hair", 0.15, 0.0),
-            (-84, -4, 0.050, 0.062, 0.036, -0.55, "hair", 0.15, 0.0),
-            (112, -12, 0.056, 0.082, 0.044, -0.62, "hair_hi", 0.10, 0.0),
-            (-112, -12, 0.056, 0.082, 0.044, -0.62, "hair", 0.10, 0.0),
-            (146, -20, 0.058, 0.094, 0.048, -0.62, "hair", 0.08, 0.0),
-            (-146, -20, 0.058, 0.094, 0.048, -0.62, "hair_hi", 0.08, 0.0),
-            (180, -24, 0.056, 0.092, 0.048, -0.60, "hair", 0.05, 0.0)]
-    out += side
-    return out
-
-
 def hair_meshes():
-    parts = [hair_cap()]
-    for c in _hair_layers():
-        parts.append(hair_clump(*c))
-    return merge(*parts, name="hair")
+    """Cabelo definitivo do Bryan (construção nova, ver ``hair2.py``).
+
+    Um único malha com peso no osso ``head``: casca base + cortina de franja +
+    coroa (bloco e cachos) + mechas grandes sobrepostas. A antiga estrutura de
+    48 tufos em cunha foi removida.
+    """
+    from . import hair2          # import local: hair2 usa os helpers deste módulo
+    return hair2.hair_meshes()
 
 
 # --------------------------------------------------------------------------- #
