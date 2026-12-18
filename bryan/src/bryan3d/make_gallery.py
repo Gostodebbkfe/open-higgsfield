@@ -112,7 +112,7 @@ def build_board():
         "malha: 56 partes, ~18,3 mil triângulos, sombreamento facetado (low-poly cartoon), um único modelo coerente",
         "rig: 65 juntas — corpo, rosto (mandíbula, pálpebras, sobrancelhas, cantos da boca) e 15 falanges por mão (30 no total)",
         "proporção: semi-chibi medida da referência — cabeça+cabelo ≈29% da altura, tronco ≈38%, pernas ≈31%",
-        "rosto: olhos com esclera/íris/pupila/brilhos, pálpebras com cílios, sobrancelhas angulares, nariz com narinas, boca com lábios e fundo escuro",
+        "rosto: olhos com esclera/íris/pupila/brilhos aparados na linha da pálpebra, cílios finos, sobrancelhas visíveis acima do olho, nariz com narinas, boca com lábios e fundo escuro",
         "materiais: todos em código (sem texturas externas); 24 no personagem, 34 no quarto",
         "export: bryan/models/bryan.glb (skin + hierarquia de juntas) e bryan/models/room.glb",
         "animação: NÃO incluída nesta etapa — o bloco de animação fica para depois da aprovação do personagem e do quarto",

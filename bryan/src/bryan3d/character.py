@@ -77,10 +77,12 @@ def materials() -> MaterialLib:
         Material("ear_inner", "#a95b3d", 0.68),
         Material("lip", "#a05a45", 0.5),
         Material("lip_inner", "#7e3c2c", 0.28),
+        Material("lash", "#241713", 0.46),
         Material("hair", "#2c1d15", 0.5),
         Material("hair_hi", "#503523", 0.48),
         Material("hair_deep", "#1b120e", 0.58),
-        Material("brow", "#1a0f09", 0.92, specular=0.05),
+        Material("brow", "#3b271b", 0.68),
+        Material("brow_deep", "#1a0f09", 0.92, specular=0.05),
         Material("shoe_dark", "#2b2c35", 0.62),
         Material("eye_white", "#f7f2e8", 0.3),
         Material("iris", "#3a2111", 0.30),
@@ -378,6 +380,16 @@ def eye_meshes(side):
     e = A["eye"]
     cx, cy = s * e[0], e[1]
     w, h = 0.0430, 0.0280
+    def lid_y(x):
+        t = np.clip(np.abs((np.asarray(x, float) - cx) / 0.0480), 0.0, 1.0)
+        return cy + 0.0035 + 0.0090 * (1.0 - t * t)
+
+    def clip(mesh, back=0.0004):
+        """Trim a decal along the lid edge so nothing shows above the lash."""
+        v = mesh.verts.copy()
+        v[:, 1] = np.minimum(v[:, 1], lid_y(v[:, 0]) - back)
+        return Mesh(v, mesh.tris, mesh.mats, mesh.smooth, mesh.name)
+
     sclera = face_disc((cx, cy), almond(30, w, h), 0.0062 * FS, bulge=0.0018, rings=4, mat="eye_white")
     iris = face_disc((cx - s * 0.0015, cy - 0.0010), almond(26, 0.0206, 0.0214, pinch=0.86), 0.0092 * FS,
                      bulge=0.0020, rings=3, mat="iris")
@@ -387,7 +399,8 @@ def eye_meshes(side):
                       bulge=0.0008, rings=2, mat="eye_shine")
     shine2 = face_disc((cx - s * 0.0015 - s * 0.0062, cy - 0.0064), almond(12, 0.0019, 0.0020, pinch=0.95), 0.0126 * FS,
                        bulge=0.0006, rings=2, mat="eye_shine")
-    return merge(sclera, iris, pupil, shine, shine2, name="eye")
+    iris, pupil, shine, shine2 = (clip(m) for m in (iris, pupil, shine, shine2))
+    return merge(clip(sclera), iris, pupil, shine, shine2, name="eye")
 
 
 def lid_meshes(side):
@@ -407,8 +420,16 @@ def lid_meshes(side):
         return cy + 0.0245 - 0.007 * (x * x)
 
     upper_skin = face_band((cx, cy), (x0, x1, top_curve), (x0, x1, lid_top), 0.0064 * FS, mat="skin")
-    lash = face_band((cx, cy), (x0, x1, lambda u: top_curve(u) - 0.0046),
-                     (x0, x1, lambda u: top_curve(u) + 0.0012), 0.0096 * FS, mat="brow", n=20)
+
+    # lash: thin line riding the lid edge, thinning out towards both corners
+    def lash_thick(u):
+        x = (u - 0.5) * 2.0
+        return 0.0034 * max(0.0, 1.0 - abs(x) ** 2.0) ** 0.60
+
+    lx0, lx1 = cx - 0.0448, cx + 0.0448          # stop just before the eye corners
+    lash = face_band((cx, cy), (lx0, lx1, lambda u: top_curve(u) - lash_thick(u) - 0.0004),
+                     (lx0, lx1, lambda u: top_curve(u) + lash_thick(u) * 0.30 + 0.0004),
+                     0.0096 * FS, mat="lash", n=28)
     upper = merge(upper_skin, lash, name="lid_up")
 
     def low_band_top(u):
@@ -426,8 +447,8 @@ def lid_meshes(side):
 def brow_mesh(side):
     s = side_sign(side)
     b = A["brow"]
-    poly = brow_outline(0.0265, 0.0245, side=s)
-    m = face_disc((s * b[0], b[1]), poly, 0.0082 * FS, bulge=0.0024, rings=3, mat="brow", smooth=False)
+    poly = brow_outline(0.0272, 0.0128, side=s)
+    m = face_disc((s * b[0], b[1]), poly, 0.0082 * FS, bulge=0.0014, rings=3, mat="brow", smooth=False)
     # slight tilt about the brow's own anchor (outer end a touch higher)
     ang = s * 3.0
     m = m.translate(-s * b[0], -b[1], 0).rotate((0, 0, 1), ang).translate(s * b[0], b[1], 0)
@@ -948,7 +969,7 @@ def set_anchors(head: Mesh):
     ex, ey = 0.066 * (hr[0] / 0.143), hc[1] - 0.002
     ez = probe_surface(head, ex, ey)
     A["eye"] = np.array([ex, ey, ez - 0.024])
-    bx, by = 0.072 * (hr[0] / 0.143), ey + 0.064 * (hr[1] / 0.174)
+    bx, by = 0.072 * (hr[0] / 0.143), ey + 0.0262 * (hr[1] / 0.174)
     bz = probe_surface(head, bx, by)
     A["brow"] = np.array([bx, by, bz + 0.001])
     ny = ey - 0.070 * (hr[1] / 0.174)
