@@ -48,14 +48,14 @@ def build_board():
     pad = 60
     inner = W - 2 * pad
     blocks = []
-    blocks.append(("01 · TURNAROUND", "frente · 3/4 · perfil · costas — o mesmo modelo em todos os ângulos",
+    blocks.append(("01 · TURNAROUND", "frente · 3/4 · perfil E · 3/4 costas · costas · perfil D — o mesmo modelo em todos os ângulos",
                    "turnaround.png", 900))
     blocks.append(("02 · EXPRESSÕES", "neutro · alegria · tristeza · surpresa · sono · preocupação · bocejo",
                    "expressions.png", 1250))
     blocks.append(("03 · POSES", "repouso · alongamento/bocejo · sentado na cama · caminhando · aceno",
                    "poses.png", 1250))
     blocks.append(("04 · CLOSE-UPS DO ROSTO", "frente · 3/4 · perfil · bocejo", "closeups.png", 1000))
-    blocks.append(("05 · DETALHES", "cabelo em mechas · mãos com dedos articulados · capuz/bolso · tênis",
+    blocks.append(("05 · DETALHES", "cabelo em mechas · mãos com dedos articulados e curvatura de repouso · capuz/bolso · tênis",
                    "details.png", 1100))
     blocks.append(("06 · ILUMINAÇÃO", "luar pela janela · luminária quente · estúdio 3 pontos",
                    "lighting_materials.png", 900))
@@ -109,10 +109,10 @@ def build_board():
     d.line((pad, y, W - pad, y), fill=(60, 70, 92), width=2)
     y += 22
     spec = [
-        "malha: 58 partes, ~15,6 mil triângulos, sombreamento facetado (low-poly cartoon), um único modelo coerente",
+        "malha: 56 partes, ~18,3 mil triângulos, sombreamento facetado (low-poly cartoon), um único modelo coerente",
         "rig: 65 juntas — corpo, rosto (mandíbula, pálpebras, sobrancelhas, cantos da boca) e 15 falanges por mão (30 no total)",
         "proporção: semi-chibi medida da referência — cabeça+cabelo ≈29% da altura, tronco ≈38%, pernas ≈31%",
-        "rosto: olhos com esclera/íris/pupila/brilhos, pálpebras com cílios, sobrancelhas angulares, nariz com narinas, boca com lábios e cavidade",
+        "rosto: olhos com esclera/íris/pupila/brilhos, pálpebras com cílios, sobrancelhas angulares, nariz com narinas, boca com lábios e fundo escuro",
         "materiais: todos em código (sem texturas externas); 24 no personagem, 34 no quarto",
         "export: bryan/models/bryan.glb (skin + hierarquia de juntas) e bryan/models/room.glb",
         "animação: NÃO incluída nesta etapa — o bloco de animação fica para depois da aprovação do personagem e do quarto",

@@ -76,6 +76,7 @@ def materials() -> MaterialLib:
         Material("skin_hot", "#c06a40", 0.58),
         Material("ear_inner", "#a95b3d", 0.68),
         Material("lip", "#a05a45", 0.5),
+        Material("lip_inner", "#7e3c2c", 0.28),
         Material("hair", "#2c1d15", 0.5),
         Material("hair_hi", "#503523", 0.48),
         Material("hair_deep", "#1b120e", 0.58),
@@ -87,7 +88,7 @@ def materials() -> MaterialLib:
         Material("eye_shine", "#ffffff", 0.05, emissive="#ffffff", emissive_strength=0.6),
         Material("mouth_dark", "#3a1613", 0.62),
         Material("teeth", "#f2ece0", 0.33),
-        Material("tongue", "#b25a48", 0.48),
+        Material("tongue", "#8c4034", 0.40),
         Material("hoodie", "#23303f", 0.84),
         Material("hoodie_dark", "#18222e", 0.87),
         Material("hoodie_band", "#2a3749", 0.9),
@@ -434,32 +435,57 @@ def brow_mesh(side):
 
 
 def mouth_meshes():
-    """Lip ring, recessed dark mouth and inner details, all conforming to the face."""
+    """Lip band + dark mouth backing plate, both conforming to the face.
+
+    The backing plate is wider than the lip opening but slightly *behind* the
+    lip surface, so a closed mouth hides it and an open mouth reveals a dark
+    interior instead of lit skin or a hollow lip tube.
+    """
     m = A["mouth"]
     cx, cy = m[0], m[1]
     n = 26
     outer = almond(n, 0.0320, 0.0092, pinch=0.55)
-    inner = almond(n, 0.0245, 0.0036, pinch=0.58)
-    verts = []
-    tris = []
-    # lips: outer ring on the skin, raised mid ring
-    for ring, (pts, off) in enumerate([(outer, 0.0012), (outer * 0.82, 0.0034), (inner, 0.0012)]):
+    inner = almond(n, 0.0240, 0.0019, pinch=0.66)
+    verts, tris = [], []
+    # lips: outer ring on the skin -> gently raised ring -> inner edge (nearly flush)
+    for pts, off in ((outer, 0.0012), (outer * 0.86, 0.0019), (inner, 0.0006)):
         for (ox, oy) in pts:
             x, y = cx + ox, cy + oy
             verts.append((x, y, face_z(x, y) + off))
-    for j in range(2):
-        a0, b0 = j * n, (j + 1) * n
-        for i in range(n):
-            i2 = (i + 1) % n
-            tris += [(a0 + i, a0 + i2, b0 + i2), (a0 + i, b0 + i2, b0 + i)]
-    mats = ["skin"] * (n) + ["lip"] * (2 * n)
-    lips = Mesh(np.array(verts), np.array(tris, np.int32), mats, np.array([True] * len(tris)), "lips")
+    for j2 in range(2):
+        a0, b0 = j2 * n, (j2 + 1) * n
+        for i2 in range(n):
+            k2 = (i2 + 1) % n
+            tris += [(a0 + i2, a0 + k2, b0 + k2), (a0 + i2, b0 + k2, b0 + i2)]
+    mats = ["skin"] * n + ["lip_inner"] * n + ["lip"] * n
+    lips = Mesh(np.array(verts), np.array(tris, np.int32), mats,
+                np.array([True] * len(tris)), "lips")
 
-    cavity = face_disc((cx, cy), almond(n, 0.0232, 0.0044, pinch=0.58), -0.0050, bulge=-0.0020, rings=2, mat="mouth_dark")
-    teeth = face_disc((cx, cy + 0.0042), almond(16, 0.0155, 0.0022, pinch=0.7), -0.0035, bulge=0.0, rings=1, mat="teeth")
-    tongue = face_disc((cx, cy - 0.0035), almond(14, 0.0135, 0.0030, pinch=0.7), -0.0038, bulge=0.0008, rings=1, mat="tongue")
-    return lips, cavity, teeth, tongue
-
+    # backing plate: dark, wider than the opening, just below the lip surface
+    plate_pts = almond(n, 0.0272, 0.0070, pinch=0.70)
+    pv, rows = [], []
+    for scale, dz in ((1.00, 0.0002), (0.55, 0.0006), (0.0, 0.0008)):
+        if scale == 0.0:
+            pv.append((cx, cy, face_z(cx, cy) + dz))
+            rows.append([len(pv) - 1])
+            continue
+        row = []
+        for (ox, oy) in plate_pts:
+            x, y = cx + ox * scale, cy + oy * scale
+            row.append(len(pv))
+            pv.append((x, y, face_z(x, y) + dz))
+        rows.append(row)
+    pt = []
+    for a, b in ((rows[0], rows[1]), (rows[1], rows[2])):
+        for i2 in range(n):
+            k2 = (i2 + 1) % n
+            if len(b) == 1:
+                pt.append((a[i2], a[k2], b[0]))
+            else:
+                pt += [(a[i2], a[k2], b[k2]), (a[i2], b[k2], b[i2])]
+    plate = Mesh(np.array(pv), np.array(pt, np.int32), ["mouth_dark"] * len(pt),
+                 np.array([True] * len(pt)), "mouth_plate")
+    return lips, plate
 
 # --------------------------------------------------------------------------- #
 # hair
@@ -733,20 +759,27 @@ def hand_layout(side):
     spreads = [0.030, 0.010, -0.010, -0.029]
     lens = [[0.032, 0.024, 0.018], [0.034, 0.026, 0.019], [0.032, 0.024, 0.018], [0.026, 0.019, 0.015]]
     rads = [[0.0094, 0.0086, 0.0074], [0.0098, 0.0088, 0.0076], [0.0092, 0.0084, 0.0072], [0.0084, 0.0076, 0.0066]]
+    # relaxed rest curl: each phalanx tips further forward (+z) and a touch inward,
+    # so a hanging hand never looks like a rake. Rigid phalanges, gentle arc.
+    curl0 = [11.0, 9.0, 14.0, 20.0]         # deg from vertical, first phalanx
+    curlstep = [12.0, 10.0, 14.0, 17.0]     # extra tilt per joint
     for fi in range(4):
         spread = spreads[fi]
-        d = normalize(np.array([s * 0.045, -0.97, spread * 1.7]))
         p = np.array([wx + s * 0.002, knuckle_y - abs(spread) * 0.16, wz + 0.004 + spread])
         for k in range(3):
+            th = math.radians(curl0[fi] + curlstep[fi] * k)
+            d = normalize(np.array([s * (0.030 - abs(spread) * 0.30), -math.cos(th), math.sin(th)]))
             q = p + d * lens[fi][k]
             segs.append((f"f{fi + 1}{k + 1}.{side}", p.copy(), q.copy(), rads[fi][k], rads[fi][k] * 0.90))
             p = q
     # thumb: from the front-inner edge of the palm, down and forward
-    td = normalize(np.array([-s * 0.08, -0.86, 0.50]))
     tp = np.array([wx - s * 0.006, wy - 0.040, wz + 0.030])
     tlens = [0.030, 0.024, 0.016]
     trads = [0.0112, 0.0100, 0.0086]
+    tcurl = [26.0, 42.0, 56.0]              # from vertical, toward +z (grip direction)
     for k in range(3):
+        th = math.radians(tcurl[k])
+        td = normalize(np.array([-s * 0.16, -math.cos(th), math.sin(th)]))
         q = tp + td * tlens[k]
         segs.append((f"t{k + 1}.{side}", tp.copy(), q.copy(), trads[k], trads[k] * 0.88))
         tp = q
@@ -966,7 +999,7 @@ def build_bryan():
         parts.append(Part(face_scale(brow_mesh(side), bx_, float(A["brow"][1])), [f"brow.{side}"]))
     parts.append(Part(face_scale(nose_mesh(), 0.0, float(A["nose"][1])), ["head"]))
 
-    lips, cavity, teeth, tongue = mouth_meshes()
+    lips, plate = mouth_meshes()
     mouth = A["mouth"]
 
     def mouth_custom(sk: Skeleton):
@@ -982,11 +1015,18 @@ def build_bryan():
         return ["head", "jaw", "mouth_corner.L", "mouth_corner.R"], W
 
     my_ = float(mouth[1])
-    lips, cavity, teeth, tongue = (face_scale(m, 0.0, my_) for m in (lips, cavity, teeth, tongue))
+    lips, plate = (face_scale(m, 0.0, my_) for m in (lips, plate))
     parts.append(Part(lips, ["head", "jaw", "mouth_corner.L", "mouth_corner.R"], custom=mouth_custom))
-    parts.append(Part(cavity, ["jaw"]))
-    parts.append(Part(teeth, ["head"]))
-    parts.append(Part(tongue, ["jaw"]))
+
+    def plate_custom(sk: Skeleton):
+        v = plate.verts
+        lo = smoothstep(mouth[1] + 0.002, mouth[1] - 0.004, v[:, 1])
+        W = np.zeros((len(v), 2))
+        W[:, 0] = 1.0 - lo
+        W[:, 1] = lo
+        return ["head", "jaw"], W
+
+    parts.append(Part(plate, ["head", "jaw"], custom=plate_custom))
     parts.append(Part(hair_meshes(), ["head"]))
 
     parts.append(Part(torso_mesh(), ["hips", "spine", "chest"]))

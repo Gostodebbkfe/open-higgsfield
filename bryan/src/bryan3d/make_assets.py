@@ -192,7 +192,7 @@ def render_poses(parts, skel, lib, quick=False):
         sc = studio_scene(lib, m, floor="sentado" not in nm)
         if "sentado" in nm:
             # show the bed under him
-            sc.add(R.build_bed().translate(1.10, 0, -0.30))
+            sc.add(R.build_bed().translate(1.10, 0, 0.12))
         cam = Camera(eye=(0, 0.96, 3.65), target=(0, 0.84, 0), fov=33)
         img = render(sc, cam, W, H, ss=ss, exposure=0.90, bloom=0.32, vignette=0.30,
                      grain=0.005, shadows=True)
@@ -230,7 +230,7 @@ def render_details(parts, skel, lib, quick=False):
     W, H = 540, 620
     shots = [
         ("CABELO", (0.42, 1.72, 0.86), (0.0, 1.42, -0.02), 30.0, None),
-        ("MAOS", (0.50, 0.66, 0.86), (0.16, 0.55, 0.02), 24.0, None),
+        ("MAOS", (0.46, 0.64, 0.80), (0.15, 0.535, 0.03), 27.0, None),
         ("CAPUZ / BOLSO", (1.02, 1.06, 0.62), (0.02, 0.90, -0.02), 32.0, None),
         ("TENIS", (0.46, 0.34, 0.92), (0.06, 0.09, 0.04), 25.0, None),
     ]
