@@ -91,7 +91,11 @@ def aim_quat(direction, up=(0, 1, 0)):
 
 
 def smoothstep(e0, e1, x):
-    t = np.clip((x - e0) / max(e1 - e0, 1e-9), 0.0, 1.0)
+    """Classic smoothstep; e1 may be smaller than e0 for a descending ramp."""
+    span = e1 - e0
+    if abs(span) < 1e-9:
+        return np.asarray(x >= e0, dtype=float)
+    t = np.clip((x - e0) / span, 0.0, 1.0)
     return t * t * (3 - 2 * t)
 
 

@@ -133,7 +133,7 @@ def expression(name):
     if name == "neutral":
         return merge_poses(eyes(1.0), brows(0.0, 0.0), mouth(0.0, 0.0))
     if name == "joy":
-        return merge_poses(eyes(0.72), brows(0.0035, 4.0), mouth(0.011, 3.0))
+        return merge_poses(eyes(0.80), brows(0.0035, 4.0), mouth(0.011, 3.0))
     if name in ("sadness", "sad"):
         return merge_poses(eyes(0.86), brows(-0.0015, -6.0, inner_up=0.8),
                            mouth(-0.0085, 1.0), {"head": (4.0, 0.0, 0.0),
@@ -142,14 +142,14 @@ def expression(name):
         return merge_poses(eyes(1.10), brows(0.0075, 6.0), mouth(0.0, 8.0),
                            {"head": (-1.0, 0.0, 0.0), "neck": (-1.5, 0.0, 0.0)})
     if name in ("sleepy", "sleepiness"):
-        return merge_poses(eyes(0.34), brows(-0.0025, -3.0), mouth(-0.002, 2.0),
+        return merge_poses(eyes(0.46), brows(-0.0025, -3.0), mouth(-0.002, 2.0),
                            {"head": (7.0, 0.0, 2.0), "neck": (6.0, 0.0, 0.0),
                             "spine": (5.0, 0.0, 0.0)})
     if name in ("worry", "worried"):
         return merge_poses(eyes(1.05), brows(0.0015, -8.0, inner_up=1.0),
                            mouth(-0.006, 2.0), {"head": (2.0, 0.0, 0.0)})
     if name == "yawn":
-        return merge_poses(eyes(0.40), brows(0.0080, 8.0), mouth(0.0, 16.0),
+        return merge_poses(eyes(0.58), brows(0.0075, 7.0), mouth(0.0, 13.0),
                            {"head": (-4.0, 0.0, 0.0), "neck": (-3.0, 0.0, 0.0),
                             "spine": (-4.0, 0.0, 0.0)})
     if name == "blink":

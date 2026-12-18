@@ -33,21 +33,21 @@ from .render import Environment, Material, PointLight, Sun
 # --------------------------------------------------------------------------- #
 # proportions
 # --------------------------------------------------------------------------- #
-BACK_Z = -2.20
-RIGHT_X = 2.30
-LEFT_X = -2.55
-CEIL_Y = 2.72
-WALL_W = 5.10
-FLOOR_D = 4.60
+BACK_Z = -1.75          # quarto compacto 3,60 x 3,20 m
+RIGHT_X = 1.75
+LEFT_X = -1.85
+CEIL_Y = 2.55
+WALL_W = 3.60
+FLOOR_D = 3.20
 
-BED_X = (-1.68, -0.56)
-BED_Z = (-2.16, -0.26)
-BED_TOP = 0.55
+BED_X = (-1.72, -0.62)
+BED_Z = (-1.70, 0.20)
+BED_TOP = 0.46
 
-WIN_X = (0.05, 1.05)
-WIN_Y = (0.95, 2.05)
+WIN_X = (-0.30, 0.70)
+WIN_Y = (0.85, 1.95)
 
-DESK_LAMP = (-0.32, 0.86, -1.92)   # warm point light position
+DESK_LAMP = (1.02, 0.86, -1.42)   # warm point light position
 
 
 # --------------------------------------------------------------------------- #
@@ -124,15 +124,15 @@ def sheet(fn, nu=10, nv=10, mat="wall", smooth=False, name="sheet"):
 # --------------------------------------------------------------------------- #
 def build_floor():
     parts = [plane(FLOOR_D, WALL_W, 1, 1, mat="floor_line").rotate((1, 0, 0), -90).translate(0, -0.004, 0)]
-    n = 16
+    n = 12
     plank = WALL_W / n
     for i in range(n):
         x = -WALL_W / 2 + plank * (i + 0.5)
         m = "floor" if i % 2 == 0 else "floor_alt"
         parts.append(box((plank - 0.004, 0.03, FLOOR_D - 0.02), center=(x, -0.015, 0.0), mat=m))
     # boards run along z: thin grooves every 1.1 m for a plank read
-    for k in range(1, 4):
-        z = -FLOOR_D / 2 + FLOOR_D * k / 4.0
+    for k in range(1, 3):
+        z = -FLOOR_D / 2 + FLOOR_D * k / 3.0
         parts.append(box((WALL_W, 0.004, 0.008), center=(0, 0.001, z), mat="floor_line"))
     return merge(*parts, name="floor")
 
@@ -188,21 +188,22 @@ def build_window():
 
 def build_curtains():
     parts = []
-    parts.append(capsule_between((-0.52, 2.30, BACK_Z + 0.17), (1.58, 2.30, BACK_Z + 0.17), 0.016, mat="rod", seg=10))
-    for x in (-0.54, 1.60):
+    x0, x1 = WIN_X
+    parts.append(capsule_between((x0 - 0.42, 2.18, BACK_Z + 0.17), (x1 + 0.40, 2.18, BACK_Z + 0.17), 0.016, mat="rod", seg=10))
+    for x in (x0 - 0.44, x1 + 0.42):
         parts.append(superellipsoid(0.032, 0.032, 0.032, u=12, v=8, e1=0.9, e2=0.9, mat="rod",
-                                    smooth=True).translate(x, 2.30, BACK_Z + 0.17))
+                                    smooth=True).translate(x, 2.18, BACK_Z + 0.17))
 
     def panel(x0, width, mat, folds=3.0, amp=0.030):
         def fn(u, v):
-            y = 2.30 - u * 2.02
+            y = 2.18 - u * 1.90
             x = x0 + v * width + amp * math.sin(v * folds * 2 * math.pi) * (0.25 + 0.75 * u)
             z = BACK_Z + 0.155 + 0.055 * math.cos(v * folds * 2 * math.pi) * (0.30 + 0.70 * u) - 0.055 * u * u
             return np.array([x, y, z])
         return sheet(fn, nu=14, nv=30, mat=mat, smooth=False, name="curtain")
 
-    parts.append(panel(-0.52, 0.48, "curtain"))
-    parts.append(panel(1.06, 0.48, "curtain"))
+    parts.append(panel(WIN_X[0] - 0.42, 0.40, "curtain"))
+    parts.append(panel(WIN_X[1] + 0.02, 0.40, "curtain"))
     return merge(*parts, name="curtains")
 
 
@@ -265,7 +266,7 @@ def build_bed():
 
 
 def build_nightstand():
-    cx, cz = -0.30, -1.86
+    cx, cz = 1.02, -1.42
     parts = []
     for sx in (-0.17, 0.17):
         for sz in (-0.17, 0.17):
@@ -292,26 +293,26 @@ def build_nightstand():
 
 def build_rug():
     parts = []
-    outer = rounded_rect(1.90, 1.30, 0.16)
-    parts.append(extrude(outer, 0.014, mat="rug", name="rug").rotate((1, 0, 0), -90).translate(0.20, 0.008, -0.75))
-    inner = rounded_rect(1.62, 1.04, 0.12)
-    parts.append(extrude(inner, 0.004, mat="rug_alt", name="rug_in").rotate((1, 0, 0), -90).translate(0.20, 0.017, -0.75))
-    band = rounded_rect(1.74, 1.16, 0.14)
-    parts.append(extrude(band, 0.003, mat="rug_skirt", name="rug_band").rotate((1, 0, 0), -90).translate(0.20, 0.019, -0.75))
+    outer = rounded_rect(1.70, 1.24, 0.16)
+    parts.append(extrude(outer, 0.014, mat="rug", name="rug").rotate((1, 0, 0), -90).translate(0.05, 0.008, -0.40))
+    inner = rounded_rect(1.44, 1.00, 0.12)
+    parts.append(extrude(inner, 0.004, mat="rug_alt", name="rug_in").rotate((1, 0, 0), -90).translate(0.05, 0.017, -0.40))
+    band = rounded_rect(1.56, 1.12, 0.14)
+    parts.append(extrude(band, 0.003, mat="rug_skirt", name="rug_band").rotate((1, 0, 0), -90).translate(0.05, 0.019, -0.40))
     return merge(*parts, name="rug")
 
 
 def build_wall_decor():
     parts = []
     # poster
-    px, py, pz = 1.72, 1.52, BACK_Z + 0.02
-    parts.append(box((0.52, 0.72, 0.028), center=(px, py, pz), mat="frame_wood"))
-    parts.append(box((0.46, 0.66, 0.012), center=(px, py, pz + 0.018), mat="poster_b"))
-    parts.append(box((0.46, 0.30, 0.008), center=(px, py - 0.17, pz + 0.026), mat="poster_a"))
-    parts.append(superellipsoid(0.11, 0.11, 0.006, u=20, v=12, e1=1.0, e2=1.0, mat="poster_c",
-                                smooth=True).translate(px, py + 0.13, pz + 0.026))
+    px, py, pz = 1.14, 1.38, BACK_Z + 0.02
+    parts.append(box((0.46, 0.62, 0.028), center=(px, py, pz), mat="frame_wood"))
+    parts.append(box((0.40, 0.56, 0.012), center=(px, py, pz + 0.018), mat="poster_b"))
+    parts.append(box((0.40, 0.26, 0.008), center=(px, py - 0.14, pz + 0.026), mat="poster_a"))
+    parts.append(superellipsoid(0.09, 0.09, 0.006, u=20, v=12, e1=1.0, e2=1.0, mat="poster_c",
+                                smooth=True).translate(px, py + 0.11, pz + 0.026))
     # shelf with books + plant
-    sx, sy = 1.70, 1.90
+    sx, sy = 1.30, 1.88
     parts.append(box((0.72, 0.035, 0.19), center=(sx, sy, BACK_Z + 0.11), mat="frame_wood"))
     bx = sx - 0.28
     for i, (wdt, hgt, mat) in enumerate(((0.035, 0.19, "book_a"), (0.030, 0.16, "book_b"),
@@ -351,15 +352,15 @@ def room_lights(shadows=True):
     return [
         # moonlight pouring in through the window
         Sun(direction=(0.28, -0.42, 0.86), color=(0.42, 0.60, 1.00), intensity=3.4,
-            shadow_center=(0.15, 0.75, -0.75), shadow_extent=2.6, shadow_res=1500,
+            shadow_center=(0.05, 0.70, -0.35), shadow_extent=1.9, shadow_res=1500,
             shadow_bias=0.0035),
         # warm bedside lamp
         PointLight(position=DESK_LAMP, color=(1.00, 0.68, 0.38), intensity=5.2, range=4.0, shadows=shadows),
         # cool bounce from the window onto the room
-        PointLight(position=(0.55, 1.55, BACK_Z + 0.45), color=(0.34, 0.50, 1.00), intensity=6.0,
-                   range=6.5, shadows=False),
+        PointLight(position=(0.20, 1.35, BACK_Z + 0.40), color=(0.34, 0.50, 1.00), intensity=4.6,
+                   range=5.0, shadows=False),
         # faint warm kicker from the far side so silhouettes read
-        PointLight(position=(1.90, 1.30, 1.60), color=(0.55, 0.45, 0.62), intensity=2.2, range=6.0,
+        PointLight(position=(1.45, 1.20, 1.05), color=(0.55, 0.45, 0.62), intensity=1.8, range=4.8,
                    shadows=False),
     ]
 

@@ -128,26 +128,25 @@ def grid(images, cols, w, h, pad=0):
 # --------------------------------------------------------------------------- #
 def render_turnaround(parts, skel, lib, quick=False):
     ss = 1 if quick else 2
-    W, H = 640, 900
-    base = ch_mesh(parts, skel)
-    views = [("FRENTE", 0.0), ("3/4", 38.0), ("PERFIL", 90.0), ("COSTAS", 180.0)]
+    W, H = 560, 900
+    views = [("FRENTE", 0.0), ("3/4", 38.0), ("PERFIL E", 90.0), ("3/4 COSTAS", 142.0),
+             ("COSTAS", 180.0), ("PERFIL D", 270.0)]
     out = []
     for _, ang in views:
         m = ch_mesh(parts, skel)
-        a = np.radians(ang)
         m = m.rotate((0, 1, 0), ang)
         sc = studio_scene(lib, m)
-        dist = 3.55
-        cam = Camera(eye=(0, 0.96, dist), target=(0, 0.84, 0), fov=33)
+        dist = 3.80
+        cam = Camera(eye=(0, 0.86, dist), target=(0, 0.82, 0), fov=33)
         img = render(sc, cam, W, H, ss=ss, exposure=0.90, bloom=0.34, vignette=0.30,
                      grain=0.006, shadows=True)
         out.append(panel(img, 640, 900))
-    sheet = Image.new("RGB", (4 * 640, 900), BG_BOT)
+    sheet = Image.new("RGB", (len(out) * W, H), BG_BOT)
     for i, im in enumerate(out):
-        sheet.paste(im, (i * 640, 0))
+        sheet.paste(im, (i * W, 0))
         d = ImageDraw.Draw(sheet)
         nm = views[i][0]
-        d.text((28 + i * 640, 852), nm, font=font(26), fill=ACCENT)
+        d.text((26 + i * W, 852), nm, font=font(24), fill=ACCENT)
     return sheet
 
 
@@ -160,7 +159,7 @@ def render_expressions(parts, skel, lib, quick=False):
         # bust: head + shoulders so the heads read as attached bodies
         m = ch_mesh(parts, skel, pose)
         sc = studio_scene(lib, m, floor=False)
-        cam = Camera(eye=(0.06, 1.44, 1.30), target=(0.0, 1.40, 0.0), fov=26)
+        cam = Camera(eye=(0.06, 1.38, 1.32), target=(0.0, 1.34, 0.0), fov=26)
         img = render(sc, cam, W, H, ss=ss, exposure=0.84, bloom=0.30, vignette=0.26,
                      grain=0.005, shadows=True)
         im = panel(img, W, H)
@@ -193,7 +192,7 @@ def render_poses(parts, skel, lib, quick=False):
         sc = studio_scene(lib, m, floor="sentado" not in nm)
         if "sentado" in nm:
             # show the bed under him
-            sc.add(R.build_bed().translate(1.10, 0, 0.21))
+            sc.add(R.build_bed().translate(1.10, 0, -0.30))
         cam = Camera(eye=(0, 0.96, 3.65), target=(0, 0.84, 0), fov=33)
         img = render(sc, cam, W, H, ss=ss, exposure=0.90, bloom=0.32, vignette=0.30,
                      grain=0.005, shadows=True)
@@ -214,9 +213,9 @@ def render_closeups(parts, skel, lib, quick=False):
     tiles = []
     for nm, ang, pose in shots:
         m = ch_mesh(parts, skel, pose)
-        m = m.translate(0, -1.40, 0).rotate((0, 1, 0), ang).translate(0, 1.40, 0)
+        m = m.translate(0, -1.33, 0).rotate((0, 1, 0), ang).translate(0, 1.33, 0)
         sc = studio_scene(lib, m, floor=False)
-        cam = Camera(eye=(0, 1.44, 1.28), target=(0, 1.40, 0), fov=25)
+        cam = Camera(eye=(0, 1.37, 1.30), target=(0, 1.33, 0), fov=25)
         img = render(sc, cam, W, H, ss=ss, exposure=0.84, bloom=0.30, vignette=0.26,
                      grain=0.004, shadows=True)
         im = panel(img, W, H)
@@ -225,13 +224,38 @@ def render_closeups(parts, skel, lib, quick=False):
     return grid(tiles, 2, W, H)
 
 
+def render_details(parts, skel, lib, quick=False):
+    """Close-ups demanded by the brief: hair, hands, garment folds, sneaker."""
+    ss = 1 if quick else 2
+    W, H = 540, 620
+    shots = [
+        ("CABELO", (0.42, 1.72, 0.86), (0.0, 1.42, -0.02), 30.0, None),
+        ("MAOS", (0.50, 0.66, 0.86), (0.16, 0.55, 0.02), 24.0, None),
+        ("CAPUZ / BOLSO", (1.02, 1.06, 0.62), (0.02, 0.90, -0.02), 32.0, None),
+        ("TENIS", (0.46, 0.34, 0.92), (0.06, 0.09, 0.04), 25.0, None),
+    ]
+    tiles = []
+    for nm, eye, tgt, fov, pose in shots:
+        m = ch_mesh(parts, skel, pose)
+        sc = studio_scene(lib, m, floor=False)
+        cam = Camera(eye=eye, target=tgt, fov=fov)
+        img = render(sc, cam, W, H, ss=ss, exposure=0.90, bloom=0.30, vignette=0.28,
+                     grain=0.004, shadows=True)
+        im = panel(img, W, H)
+        d = ImageDraw.Draw(im)
+        d.rectangle((0, H - 50, W, H), fill=(12, 16, 26))
+        d.text((20, H - 36), nm, font=font(22), fill=ACCENT)
+        tiles.append(im)
+    return grid(tiles, 2, W, H)
+
+
 def render_room(lib, quick=False, with_character=None, wide=True):
     sc = R.room_scene(lib, [with_character] if with_character is not None else [])
     if wide:
-        cam = Camera(eye=(1.90, 1.66, 3.05), target=(-0.30, 0.95, -1.15), fov=47)
+        cam = Camera(eye=(1.48, 1.46, 1.98), target=(-0.34, 0.82, -0.72), fov=50)
         w, h = 1280, 760
     else:
-        cam = Camera(eye=(0.60, 1.42, 0.35), target=(0.55, 1.35, -2.20), fov=46)
+        cam = Camera(eye=(0.10, 1.36, 0.82), target=(0.20, 1.32, -1.75), fov=48)
         w, h = 980, 760
     return render(sc, cam, w, h, ss=1 if quick else 2, exposure=0.88, bloom=0.28,
                   vignette=0.34, grain=0.006, shadows=True)
@@ -358,6 +382,11 @@ def main(argv=None):
         img = render_closeups(parts, skel, lib, a.quick)
         img.save(os.path.join(RENDERS, "closeups.png"))
         print("closeups", round(time.time() - t, 1))
+    if want("details"):
+        t = time.time()
+        img = render_details(parts, skel, lib, a.quick)
+        img.save(os.path.join(RENDERS, "details.png"))
+        print("details", round(time.time() - t, 1))
     if want("room"):
         t = time.time()
         render_room(lib, a.quick).save(os.path.join(RENDERS, "room.png"))

@@ -55,9 +55,11 @@ def build_board():
     blocks.append(("03 · POSES", "repouso · alongamento/bocejo · sentado na cama · caminhando · aceno",
                    "poses.png", 1250))
     blocks.append(("04 · CLOSE-UPS DO ROSTO", "frente · 3/4 · perfil · bocejo", "closeups.png", 1000))
-    blocks.append(("05 · ILUMINAÇÃO", "luar pela janela · luminária quente · estúdio 3 pontos",
+    blocks.append(("05 · DETALHES", "cabelo em mechas · mãos com dedos articulados · capuz/bolso · tênis",
+                   "details.png", 1100))
+    blocks.append(("06 · ILUMINAÇÃO", "luar pela janela · luminária quente · estúdio 3 pontos",
                    "lighting_materials.png", 900))
-    blocks.append(("06 · MATERIAIS", "cada esfera é um material do personagem/sala (24 do personagem, 34 na sala)",
+    blocks.append(("07 · MATERIAIS", "cada esfera é um material do personagem/sala (24 do personagem, 34 na sala)",
                    "materials.png", 900))
 
     total = 210
@@ -68,7 +70,7 @@ def build_board():
         if im.height > cap:
             im = im.resize((int(im.width * cap / im.height), cap), Image.LANCZOS)
         total += im.height + 130
-    pair = ("07 · O QUARTO", "quarto 3D com luar, e o personagem em cena", ("room.png", "mise_en_scene.png"))
+    pair = ("08 · O QUARTO", "quarto 3D com luar, e o personagem em cena", ("room.png", "mise_en_scene.png"))
     room = load("room.png", inner // 2 - 20)
     scene = load("mise_en_scene.png", inner // 2 - 20)
     if room:
@@ -107,12 +109,13 @@ def build_board():
     d.line((pad, y, W - pad, y), fill=(60, 70, 92), width=2)
     y += 22
     spec = [
-        "malha: 28 partes, ~15 mil triângulos, sombreamento facetado (low-poly cartoon), um único modelo coerente",
-        "rig: 34 juntas (corpo + rosto) — cabeça, pescoço, tronco, braços, mãos, pernas, pés, mandíbula, pálpebras, sobrancelhas, cantos da boca",
+        "malha: 58 partes, ~15,6 mil triângulos, sombreamento facetado (low-poly cartoon), um único modelo coerente",
+        "rig: 65 juntas — corpo, rosto (mandíbula, pálpebras, sobrancelhas, cantos da boca) e 15 falanges por mão (30 no total)",
+        "proporção: semi-chibi medida da referência — cabeça+cabelo ≈29% da altura, tronco ≈38%, pernas ≈31%",
         "rosto: olhos com esclera/íris/pupila/brilhos, pálpebras com cílios, sobrancelhas angulares, nariz com narinas, boca com lábios e cavidade",
         "materiais: todos em código (sem texturas externas); 24 no personagem, 34 no quarto",
         "export: bryan/models/bryan.glb (skin + hierarquia de juntas) e bryan/models/room.glb",
-        "animação: bryan/renders/animation_test.mp4 — 4,4 s (acordar, bocejar, levantar, andar)",
+        "animação: NÃO incluída nesta etapa — o bloco de animação fica para depois da aprovação do personagem e do quarto",
     ]
     for line in spec:
         d.text((pad, y), "• " + line, font=font(19, False), fill=MUTED)
@@ -130,7 +133,8 @@ GALLERY_ITEMS = [
     ("expressions.png", "Folha de expressões — neutro, alegria, tristeza, surpresa, sono, preocupação, bocejo"),
     ("poses.png", "Poses — repouso, alongamento, sentado na cama, caminhada, aceno"),
     ("closeups.png", "Close-ups do rosto"),
-    ("room.png", "Quarto em 3D — visão ampla com luz da lua"),
+    ("details.png", "Detalhes — cabelo, mãos, capuz/bolso e tênis"),
+    ("room.png", "Quarto compacto 3,60 x 3,20 m — luz da lua"),
     ("room_window.png", "Quarto — janela, cortinas e luar"),
     ("mise_en_scene.png", "Personagem dentro do quarto"),
     ("lighting_materials.png", "Iluminação — luar, luminária e estúdio"),

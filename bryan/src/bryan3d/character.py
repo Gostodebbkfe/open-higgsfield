@@ -39,18 +39,22 @@ from .rig import Joint, Skeleton, Skin, chain_weights, rigid_weights
 # proportions
 # --------------------------------------------------------------------------- #
 P = {
-    "ankle_y": 0.100,
-    "knee_y": 0.375,
-    "hip_y": 0.735,
-    "crotch_y": 0.640,
-    "hem_y": 0.762,
-    "chest_y": 1.060,
-    "shoulder_y": 1.200,
-    "neck_y": 1.232,
-    "head_c": np.array([0.0, 1.430, 0.008]),
-    "head_r": np.array([0.143, 0.174, 0.151]),
-    "leg_x": 0.080,
-    "arm_x": 0.176,
+    # semi-chibi proportions taken off the approved sheet:
+    # head+hair ~29% of height, torso ~38%, legs ~31%
+    "ankle_y": 0.085,
+    "knee_y": 0.265,
+    "crotch_y": 0.520,
+    "hip_y": 0.590,
+    "hem_y": 0.618,
+    "chest_y": 0.920,
+    "shoulder_y": 1.030,
+    "neck_y": 1.072,
+    "elbow_y": 0.790,
+    "wrist_y": 0.588,
+    "head_c": np.array([0.0, 1.330, 0.010]),
+    "head_r": np.array([0.168, 0.205, 0.180]),
+    "leg_x": 0.086,
+    "arm_x": 0.180,
 }
 HEAD_C = P["head_c"]
 HEAD_R = P["head_r"]
@@ -84,16 +88,16 @@ def materials() -> MaterialLib:
         Material("mouth_dark", "#3a1613", 0.62),
         Material("teeth", "#f2ece0", 0.33),
         Material("tongue", "#b25a48", 0.48),
-        Material("hoodie", "#262935", 0.84),
-        Material("hoodie_dark", "#191c24", 0.87),
-        Material("hoodie_band", "#2e323e", 0.9),
+        Material("hoodie", "#23303f", 0.84),
+        Material("hoodie_dark", "#18222e", 0.87),
+        Material("hoodie_band", "#2a3749", 0.9),
         Material("string", "#d9d7ce", 0.72),
-        Material("pants", "#7a633e", 0.85),
-        Material("pants_dark", "#5f4a2b", 0.87),
+        Material("pants", "#8a7046", 0.85),
+        Material("pants_dark", "#6e5834", 0.87),
         Material("pants_band", "#6a5330", 0.9),
         Material("shoe_black", "#e8e3d6", 0.66),   # upper: claro (referência)
         Material("shoe_white", "#f8f5ec", 0.52),   # bico/entressola
-        Material("sole", "#efece2", 0.70),
+        Material("sole", "#f4f0e3", 0.50),
         Material("metal", "#9aa0a6", 0.35, metallic=0.9),
     )
     return lib
@@ -107,11 +111,11 @@ def skeleton() -> Skeleton:
     J = [
         Joint("root", (0.0, 0.0, 0.0), None),
         Joint("hips", (0.0, P["hip_y"], 0.0), "root"),
-        Joint("spine", (0.0, 0.880, 0.0), "hips"),
-        Joint("chest", (0.0, 1.035, 0.0), "spine"),
+        Joint("spine", (0.0, 0.720, 0.0), "hips"),
+        Joint("chest", (0.0, 0.880, 0.0), "spine"),
         Joint("neck", (0.0, P["neck_y"], 0.0), "chest"),
-        Joint("head", (0.0, 1.268, 0.0), "neck"),
-        Joint("jaw", (0.0, 1.352, -0.034), "head"),
+        Joint("head", (0.0, 1.170, 0.0), "neck"),
+        Joint("jaw", (0.0, float(A["mouth"][1]) + 0.052, -0.042), "head"),
         Joint("eye.L", tuple(eye), "head", category="face"),
         Joint("eye.R", tuple(eye * np.array([-1, 1, 1])), "head", category="face"),
         Joint("lid_up.L", tuple(eye), "head", category="face"),
@@ -126,12 +130,12 @@ def skeleton() -> Skeleton:
         Joint("mouth_lo", (0.0, mouth[1] - 0.012, mouth[2]), "jaw", category="face"),
         Joint("shoulder.R", (0.052, P["shoulder_y"] - 0.012, 0.0), "chest"),
         Joint("upperarm.R", (P["arm_x"] * 0.58, P["shoulder_y"], 0.0), "shoulder.R"),
-        Joint("forearm.R", (P["arm_x"] * 0.92, 0.945, 0.014), "upperarm.R"),
-        Joint("hand.R", (P["arm_x"] * 1.05, 0.752, 0.022), "forearm.R"),
+        Joint("forearm.R", (P["arm_x"] * 0.92, P["elbow_y"], 0.014), "upperarm.R"),
+        Joint("hand.R", (P["arm_x"] * 1.05, P["wrist_y"], 0.022), "forearm.R"),
         Joint("shoulder.L", (-0.052, P["shoulder_y"] - 0.012, 0.0), "chest"),
         Joint("upperarm.L", (-P["arm_x"] * 0.58, P["shoulder_y"], 0.0), "shoulder.L"),
-        Joint("forearm.L", (-P["arm_x"] * 0.92, 0.945, 0.014), "upperarm.L"),
-        Joint("hand.L", (-P["arm_x"] * 1.05, 0.752, 0.022), "forearm.L"),
+        Joint("forearm.L", (-P["arm_x"] * 0.92, P["elbow_y"], 0.014), "upperarm.L"),
+        Joint("hand.L", (-P["arm_x"] * 1.05, P["wrist_y"], 0.022), "forearm.L"),
         Joint("thigh.R", (P["leg_x"], P["hip_y"], 0.0), "hips"),
         Joint("shin.R", (P["leg_x"] + 0.002, P["knee_y"], 0.008), "thigh.R"),
         Joint("foot.R", (P["leg_x"] + 0.002, P["ankle_y"], 0.012), "shin.R"),
@@ -141,6 +145,22 @@ def skeleton() -> Skeleton:
         Joint("foot.L", (-P["leg_x"] - 0.002, P["ankle_y"], 0.012), "shin.L"),
         Joint("toe.L", (-P["leg_x"] - 0.002, 0.042, 0.120), "foot.L"),
     ]
+    # finger chains: 3 phalanges per digit, parenting hand -> f1_1 -> f1_2 -> f1_3
+    for side in ("R", "L"):
+        _, segs = hand_layout(side)
+        heads = {}
+        order = []
+        for bone, p0, p1, _r0, _r1 in segs:
+            heads[bone] = p0
+            order.append(bone)
+        for bone, p0, _p1, _r0, _r1 in segs:
+            digit = bone.split(".")[0]
+            k = int(digit[-1])
+            if k == 1:
+                parent = f"hand.{side}"
+            else:
+                parent = f"{digit[:-1]}{k - 1}.{side}"
+            J.append(Joint(bone, tuple(heads[bone]), parent, category="hand"))
     return Skeleton(J)
 
 
@@ -357,14 +377,14 @@ def eye_meshes(side):
     e = A["eye"]
     cx, cy = s * e[0], e[1]
     w, h = 0.0430, 0.0280
-    sclera = face_disc((cx, cy), almond(30, w, h), 0.0024, bulge=0.0018, rings=4, mat="eye_white")
-    iris = face_disc((cx - s * 0.0015, cy - 0.0010), almond(26, 0.0206, 0.0214, pinch=0.86), 0.0054,
+    sclera = face_disc((cx, cy), almond(30, w, h), 0.0062 * FS, bulge=0.0018, rings=4, mat="eye_white")
+    iris = face_disc((cx - s * 0.0015, cy - 0.0010), almond(26, 0.0206, 0.0214, pinch=0.86), 0.0092 * FS,
                      bulge=0.0020, rings=3, mat="iris")
-    pupil = face_disc((cx - s * 0.0015, cy - 0.0010), almond(22, 0.0106, 0.0110, pinch=0.9), 0.0074,
+    pupil = face_disc((cx - s * 0.0015, cy - 0.0010), almond(22, 0.0106, 0.0110, pinch=0.9), 0.0112 * FS,
                       bulge=0.0012, rings=2, mat="pupil")
-    shine = face_disc((cx - s * 0.0015 + s * 0.0068, cy + 0.0060), almond(14, 0.0039, 0.0041, pinch=0.95), 0.0088,
+    shine = face_disc((cx - s * 0.0015 + s * 0.0068, cy + 0.0060), almond(14, 0.0039, 0.0041, pinch=0.95), 0.0128 * FS,
                       bulge=0.0008, rings=2, mat="eye_shine")
-    shine2 = face_disc((cx - s * 0.0015 - s * 0.0062, cy - 0.0064), almond(12, 0.0019, 0.0020, pinch=0.95), 0.0086,
+    shine2 = face_disc((cx - s * 0.0015 - s * 0.0062, cy - 0.0064), almond(12, 0.0019, 0.0020, pinch=0.95), 0.0126 * FS,
                        bulge=0.0006, rings=2, mat="eye_shine")
     return merge(sclera, iris, pupil, shine, shine2, name="eye")
 
@@ -385,9 +405,9 @@ def lid_meshes(side):
         x = (u - 0.5) * 2.0
         return cy + 0.0245 - 0.007 * (x * x)
 
-    upper_skin = face_band((cx, cy), (x0, x1, top_curve), (x0, x1, lid_top), 0.0026, mat="skin")
+    upper_skin = face_band((cx, cy), (x0, x1, top_curve), (x0, x1, lid_top), 0.0064 * FS, mat="skin")
     lash = face_band((cx, cy), (x0, x1, lambda u: top_curve(u) - 0.0046),
-                     (x0, x1, lambda u: top_curve(u) + 0.0012), 0.0058, mat="brow", n=20)
+                     (x0, x1, lambda u: top_curve(u) + 0.0012), 0.0096 * FS, mat="brow", n=20)
     upper = merge(upper_skin, lash, name="lid_up")
 
     def low_band_top(u):
@@ -398,7 +418,7 @@ def lid_meshes(side):
         x = (u - 0.5) * 2.0
         return cy - 0.052 + 0.010 * (x * x)
 
-    low = face_band((cx, cy), (cx - w, cx + w, low_band_bot), (cx - w, cx + w, low_band_top), 0.0022, mat="skin")
+    low = face_band((cx, cy), (cx - w, cx + w, low_band_bot), (cx - w, cx + w, low_band_top), 0.0060 * FS, mat="skin")
     return upper, low
 
 
@@ -406,7 +426,7 @@ def brow_mesh(side):
     s = side_sign(side)
     b = A["brow"]
     poly = brow_outline(0.0265, 0.0245, side=s)
-    m = face_disc((s * b[0], b[1]), poly, 0.0040, bulge=0.0024, rings=3, mat="brow", smooth=False)
+    m = face_disc((s * b[0], b[1]), poly, 0.0082 * FS, bulge=0.0024, rings=3, mat="brow", smooth=False)
     # slight tilt about the brow's own anchor (outer end a touch higher)
     ang = s * 3.0
     m = m.translate(-s * b[0], -b[1], 0).rotate((0, 0, 1), ang).translate(s * b[0], b[1], 0)
@@ -432,10 +452,11 @@ def mouth_meshes():
         for i in range(n):
             i2 = (i + 1) % n
             tris += [(a0 + i, a0 + i2, b0 + i2), (a0 + i, b0 + i2, b0 + i)]
-    lips = Mesh(np.array(verts), np.array(tris, np.int32), ["skin"] * len(tris), np.array([True] * len(tris)), "lips")
+    mats = ["skin"] * (n) + ["lip"] * (2 * n)
+    lips = Mesh(np.array(verts), np.array(tris, np.int32), mats, np.array([True] * len(tris)), "lips")
 
-    cavity = face_disc((cx, cy), almond(n, 0.0245, 0.0036, pinch=0.58), -0.004, bulge=-0.002, rings=2, mat="mouth_dark")
-    teeth = face_disc((cx, cy + 0.0042), almond(16, 0.021, 0.0026, pinch=0.7), -0.0035, bulge=0.0, rings=1, mat="teeth")
+    cavity = face_disc((cx, cy), almond(n, 0.0232, 0.0044, pinch=0.58), -0.0050, bulge=-0.0020, rings=2, mat="mouth_dark")
+    teeth = face_disc((cx, cy + 0.0042), almond(16, 0.0155, 0.0022, pinch=0.7), -0.0035, bulge=0.0, rings=1, mat="teeth")
     tongue = face_disc((cx, cy - 0.0035), almond(14, 0.0135, 0.0030, pinch=0.7), -0.0038, bulge=0.0008, rings=1, mat="tongue")
     return lips, cavity, teeth, tongue
 
@@ -448,7 +469,7 @@ def hairline_t(az):
     a = math.degrees(az) % 360.0
     front = 1.0 - min(abs(((a + 180) % 360) - 180) / 90.0, 1.0)
     back = 1.0 - min(abs(a - 180) / 90.0, 1.0)
-    t = -0.02 + 0.62 * front**1.15 - 0.62 * back**1.05
+    t = -0.13 + 0.74 * front**1.5 - 0.46 * back**1.05
     t -= 0.03 * math.exp(-((a / 24.0) ** 2))
     # choppy fringe: the rim dips into spikes across the forehead
     t -= 0.045 * front**1.4 * (0.5 + 0.5 * math.sin(math.radians(a * 7.0 + 20.0)))
@@ -509,6 +530,8 @@ def hair_cap():
 
 
 def hair_clump(az_deg, el_deg, length, width, thick, bend, mat="hair", lift=1.0, twist=0.0):
+    hsc = HEAD_R[0] / 0.143
+    length, width, thick = length * hsc, width * hsc, thick * hsc
     az, el = math.radians(az_deg), math.radians(el_deg)
     base = skull_surface(az, math.sin(el), 0.014)
     d = skull_dir(az, el)
@@ -630,51 +653,59 @@ def hair_meshes():
 # body
 # --------------------------------------------------------------------------- #
 def torso_mesh():
-    m = superellipsoid(0.178, 0.250, 0.124, u=22, v=15, e1=0.66, e2=0.62, mat="hoodie", smooth=True)
+    m = superellipsoid(0.186, 0.238, 0.136, u=22, v=15, e1=0.66, e2=0.62, mat="hoodie", smooth=True)
     v = m.verts.copy()
     y = v[:, 1]
-    t = np.clip((y + 0.250) / 0.50, 0, 1)
+    t = np.clip((y + 0.238) / 0.476, 0, 1)
     v[:, 0] *= 1.0 - 0.055 * (1 - t) ** 1.5
     v[:, 2] *= 1.0 - 0.045 * (1 - t) ** 1.6
     v[:, 0] *= 1.0 + 0.075 * np.exp(-(((t - 0.90) / 0.14) ** 2))
     v[:, 2] += 0.012 * np.clip(v[:, 2], 0, None) * np.clip(t - 0.30, 0, 1)
-    m = Mesh(v, m.tris, m.mats, m.smooth, "torso").translate(0, 1.005, 0)
+    m = Mesh(v, m.tris, m.mats, m.smooth, "torso").translate(0, 0.845, 0)
     parts = [m]
     # ribbed hem band, straight-walled so it follows the sweater
-    band = superellipsoid(0.176, 0.016, 0.124, u=24, v=4, e1=0.22, e2=0.62, mat="hoodie_band", smooth=True)
+    band = superellipsoid(0.186, 0.017, 0.136, u=24, v=4, e1=0.22, e2=0.62, mat="hoodie_band", smooth=True)
     parts.append(band.translate(0, P["hem_y"], 0))
     # hood bunched behind the neck
-    hood = superellipsoid(0.134, 0.104, 0.090, u=20, v=13, e1=0.66, e2=0.7, mat="hoodie_dark", smooth=True)
+    hood = superellipsoid(0.146, 0.116, 0.100, u=20, v=13, e1=0.66, e2=0.7, mat="hoodie_dark", smooth=True)
     hv = hood.verts.copy()
-    hv[:, 1] *= 1.0 + 0.10 * np.clip(-hv[:, 2] / 0.090, 0, 1)
-    hood = Mesh(hv, hood.tris, hood.mats, hood.smooth, "hood").rotate((1, 0, 0), -12).translate(0, 1.186, -0.092)
+    hv[:, 1] *= 1.0 + 0.10 * np.clip(-hv[:, 2] / 0.100, 0, 1)
+    hood = Mesh(hv, hood.tris, hood.mats, hood.smooth, "hood").rotate((1, 0, 0), -12).translate(0, 0.995, -0.098)
     parts.append(hood)
     collar = revolve([(0.050, -0.030), (0.070, -0.014), (0.076, 0.012), (0.062, 0.034)], seg=22, mat="hoodie_dark", smooth=True)
-    collar = collar.scale(1.14, 1.0, 0.84).rotate((1, 0, 0), 4).translate(0, 1.220, -0.004)
+    collar = collar.scale(1.20, 1.0, 0.90).rotate((1, 0, 0), 4).translate(0, 1.062, -0.004)
     parts.append(collar)
     pocket = extrude(
         [(-0.096, 0.0), (0.096, 0.0), (0.106, 0.100), (-0.106, 0.100)],
         0.020, mat="hoodie_dark", smooth=False, bevel=0.008,
     )
-    pocket = pocket.rotate((1, 0, 0), -5).translate(0, 0.832, 0.106)
+    pocket = pocket.rotate((1, 0, 0), -5).translate(0, 0.672, 0.116)
     parts.append(pocket)
+    rim = tube_pointlist([np.array([-0.104, 0.676, 0.135]), np.array([0.0, 0.668, 0.146]),
+                          np.array([0.104, 0.676, 0.135])], [0.0060, 0.0064, 0.0060], 7,
+                         mat="hoodie_band", smooth=True)
+    parts.append(rim)
     for sx in (-1, 1):
-        pts = [np.array([sx * 0.026, 1.204, 0.060]), np.array([sx * 0.030, 1.156, 0.084]), np.array([sx * 0.032, 1.100, 0.092])]
-        parts.append(tube_pointlist(pts, [0.0052, 0.0048, 0.0044], 6, mat="string", smooth=True))
-        parts.append(box((0.010, 0.024, 0.010), center=(sx * 0.032, 1.089, 0.092), mat="string", bevel=0.003))
+        pts = [np.array([sx * 0.026, 1.032, 0.070]), np.array([sx * 0.030, 0.982, 0.098]),
+               np.array([sx * 0.033, 0.918, 0.108]), np.array([sx * 0.034, 0.858, 0.110])]
+        parts.append(tube_pointlist(pts, [0.0046, 0.0044, 0.0042, 0.0040], 7, mat="string", smooth=True))
+        parts.append(capsule_between(np.array([sx * 0.034, 0.858, 0.110]),
+                                     np.array([sx * 0.034, 0.836, 0.110]), 0.0058, 0.0050,
+                                     seg=8, mat="string", smooth=True))
+        parts.append(box((0.008, 0.020, 0.008), center=(sx * 0.030, 1.048, 0.084), mat="string", bevel=0.003))
     return merge(*parts, name="hoodie")
 
 
 def arm_meshes(side):
     s = side_sign(side)
     sh = np.array([s * P["arm_x"] * 0.58, P["shoulder_y"], 0.0])
-    el = np.array([s * P["arm_x"] * 0.92, 0.945, 0.014])
-    wr = np.array([s * P["arm_x"] * 1.05, 0.752, 0.022])
-    cap = superellipsoid(0.072, 0.064, 0.072, u=14, v=10, e1=0.8, e2=0.8, mat="hoodie", smooth=True)
-    cap = cap.translate(sh[0] + s * 0.012, sh[1] + 0.008, 0.002)
+    el = np.array([s * P["arm_x"] * 0.92, P["elbow_y"], 0.014])
+    wr = np.array([s * P["arm_x"] * 1.05, P["wrist_y"], 0.022])
+    cap = superellipsoid(0.060, 0.054, 0.062, u=14, v=10, e1=0.8, e2=0.8, mat="hoodie", smooth=True)
+    cap = cap.translate(sh[0] + s * 0.004, sh[1] + 0.004, 0.002)
     pts = [sh + np.array([s * 0.010, 0.020, 0.0]), sh + np.array([s * 0.020, -0.080, 0.004]), el,
            (el + wr) * 0.5, wr]
-    radii = [0.070, 0.062, 0.054, 0.048, 0.043]
+    radii = [0.074, 0.066, 0.056, 0.050, 0.046]
     sleeve = tube_pointlist(pts, radii, 13, mat="hoodie", smooth=True)
     cuff = revolve([(0.045, -0.015), (0.048, 0.0), (0.045, 0.015)], seg=13, mat="hoodie_band", smooth=True)
     d = normalize(wr - el)
@@ -685,30 +716,73 @@ def arm_meshes(side):
     return arm
 
 
-def hand_mesh(side):
+def hand_layout(side):
+    """Relaxed hand hanging by the thigh: palm faces the leg, fingers spread
+    front->back (index in front, pinky behind) and hang downwards.
+
+    Returns (palm_box, segments) with segments = [(bone, p0, p1, r0, r1)].
+    """
     s = side_sign(side)
-    wr = np.array([s * P["arm_x"] * 1.05, 0.752, 0.022])
-    palm = superellipsoid(0.0295, 0.045, 0.020, u=14, v=10, e1=0.55, e2=0.62, mat="skin", smooth=True)
-    palm = palm.rotate((0, 0, 1), s * -4).translate(*(wr + np.array([s * 0.003, -0.050, 0.004])))
-    parts = [palm]
-    for i in range(4):
-        fx = -0.0195 + i * 0.0130
-        top = wr + np.array([s * 0.003 + s * fx, -0.086, 0.006])
-        length = 0.040 - abs(i - 1.2) * 0.0045
-        bot = top + np.array([s * 0.002, -length, 0.003])
-        r = 0.0090 - abs(i - 1.5) * 0.0006
-        parts.append(capsule_between(top, bot, r, r * 0.88, seg=7, mat="skin", smooth=True))
-    thumb_top = wr + np.array([s * 0.027, -0.046, 0.012])
-    thumb_bot = thumb_top + np.array([s * 0.011, -0.030, 0.008])
-    parts.append(capsule_between(thumb_top, thumb_bot, 0.0102, 0.0088, seg=7, mat="skin", smooth=True))
-    return merge(*parts, name="hand")
+    wx = s * P["arm_x"] * 1.05
+    wy = P["wrist_y"]
+    wz = 0.022
+    palm = (np.array([wx, wy - 0.052, wz + 0.004]), (0.050, 0.108, 0.090))
+    segs = []
+    knuckle_y = wy - 0.072
+    # index, middle, ring, pinky (front -> back)
+    spreads = [0.030, 0.010, -0.010, -0.029]
+    lens = [[0.032, 0.024, 0.018], [0.034, 0.026, 0.019], [0.032, 0.024, 0.018], [0.026, 0.019, 0.015]]
+    rads = [[0.0094, 0.0086, 0.0074], [0.0098, 0.0088, 0.0076], [0.0092, 0.0084, 0.0072], [0.0084, 0.0076, 0.0066]]
+    for fi in range(4):
+        spread = spreads[fi]
+        d = normalize(np.array([s * 0.045, -0.97, spread * 1.7]))
+        p = np.array([wx + s * 0.002, knuckle_y - abs(spread) * 0.16, wz + 0.004 + spread])
+        for k in range(3):
+            q = p + d * lens[fi][k]
+            segs.append((f"f{fi + 1}{k + 1}.{side}", p.copy(), q.copy(), rads[fi][k], rads[fi][k] * 0.90))
+            p = q
+    # thumb: from the front-inner edge of the palm, down and forward
+    td = normalize(np.array([-s * 0.08, -0.86, 0.50]))
+    tp = np.array([wx - s * 0.006, wy - 0.040, wz + 0.030])
+    tlens = [0.030, 0.024, 0.016]
+    trads = [0.0112, 0.0100, 0.0086]
+    for k in range(3):
+        q = tp + td * tlens[k]
+        segs.append((f"t{k + 1}.{side}", tp.copy(), q.copy(), trads[k], trads[k] * 0.88))
+        tp = q
+    return palm, segs
+
+
+def palm_mesh(side):
+    palm, _ = hand_layout(side)
+    c, (w, h, d) = palm
+    m = superellipsoid(w * 0.5, h * 0.5, d * 0.5, u=14, v=10, e1=0.55, e2=0.55, mat="skin", smooth=True)
+    m = m.translate(*c)
+    # knuckle wedge so the fingers grow out of the palm instead of hanging off it
+    wedge = superellipsoid(w * 0.46, 0.030, d * 0.44, u=14, v=8, e1=0.5, e2=0.5, mat="skin", smooth=True)
+    m = merge(m, wedge.translate(c[0], c[1] - h * 0.46, c[2] + 0.002), name="palm")
+    # wrist cuff end of the sleeve
+    s = side_sign(side)
+    cuff = revolve([(0.045, -0.010), (0.049, 0.002), (0.045, 0.014)], seg=22, mat="hoodie_band", smooth=True)
+    cuff = cuff.scale(1.0, 1.0, 1.12).translate(s * P["arm_x"] * 1.05, P["wrist_y"] + 0.002, 0.020)
+    return merge(m, cuff, name="palm")
+
+
+def finger_meshes(side):
+    """[(mesh, bone)] — one tapered segment per phalanx."""
+    _, segs = hand_layout(side)
+    out = []
+    for bone, p0, p1, r0, r1 in segs:
+        m = capsule_between(p0, p1, r0, r1, seg=9, mat="skin", smooth=True, caps=True)
+        out.append((m, bone))
+    return out
 
 
 def hips_mesh():
-    m = superellipsoid(0.146, 0.116, 0.104, u=20, v=13, e1=0.62, e2=0.64, mat="pants", smooth=True)
-    m = m.translate(0, 0.755, -0.004)
-    waist = superellipsoid(0.143, 0.018, 0.107, u=22, v=4, e1=0.22, e2=0.64, mat="pants_dark", smooth=True)
-    waist = waist.translate(0, 0.828, 0)
+    m = superellipsoid(0.158, 0.120, 0.110, u=20, v=13, e1=0.62, e2=0.64, mat="pants", smooth=True)
+    m = m.translate(0, 0.612, -0.004)
+    waist = superellipsoid(0.152, 0.020, 0.113, u=22, v=4, e1=0.22, e2=0.64, mat="pants_dark", smooth=True)
+    waist = waist.translate(0, 0.690, 0)
     return merge(m, waist, name="hips")
 
 
@@ -716,13 +790,13 @@ def leg_meshes(side):
     s = side_sign(side)
     x = s * P["leg_x"]
     pts = [
-        np.array([x, 0.780, 0.000]),
-        np.array([x + s * 0.001, 0.620, 0.004]),
+        np.array([x, 0.640, 0.000]),
+        np.array([x + s * 0.001, 0.470, 0.004]),
         np.array([x + s * 0.002, P["knee_y"], 0.010]),
-        np.array([x + s * 0.002, 0.250, 0.012]),
-        np.array([x + s * 0.002, 0.150, 0.012]),
+        np.array([x + s * 0.002, 0.190, 0.012]),
+        np.array([x + s * 0.002, 0.130, 0.012]),
     ]
-    radii = [0.090, 0.085, 0.076, 0.068, 0.061]
+    radii = [0.104, 0.100, 0.090, 0.080, 0.074]
     leg = tube_pointlist(pts, radii, 14, mat="pants", smooth=True)
     # cargo pocket on the outer thigh
     pocket = box((0.022, 0.100, 0.086), center=(s * (P["leg_x"] + 0.076), 0.540, 0.006), mat="pants_dark", bevel=0.010)
@@ -772,10 +846,12 @@ def shoe_meshes(side):
     ]
     fp = [(px, pz + 0.030) for px, pz in fp]
     parts = []
-    sole = _prism_xz(fp, 0.002, 0.030, mat="sole", smooth=False)
-    parts.append(sole.translate(x, 0, 0))
-    mid = _prism_xz([(px * 0.97, pz) for px, pz in fp], 0.030, 0.040, mat="shoe_white", smooth=False)
+    outsole = _prism_xz([(px * 1.02, pz * 1.01) for px, pz in fp], 0.0, 0.017, mat="shoe_dark", smooth=False)
+    parts.append(outsole.translate(x, 0, 0))
+    mid = _prism_xz(fp, 0.017, 0.036, mat="sole", smooth=False)
     parts.append(mid.translate(x, 0, 0))
+    stripe = _prism_xz([(px * 0.975, pz) for px, pz in fp], 0.036, 0.046, mat="shoe_white", smooth=False)
+    parts.append(stripe.translate(x, 0, 0))
     # upper: rounded wedge, toe box lowered
     upper = superellipsoid(0.050, 0.062, 0.118, u=18, v=13, e1=0.5, e2=0.46, mat="shoe_black", smooth=True)
     uv = upper.verts.copy()
@@ -787,22 +863,35 @@ def shoe_meshes(side):
     face_z = upper.verts[upper.tris].mean(axis=1)[:, 2]
     mats = list(upper.mats)
     for i, z in enumerate(face_z):
-        if z > 0.099:
+        if z > 0.124:
             mats[i] = "shoe_white"
     upper = Mesh(upper.verts, upper.tris, mats, upper.smooth, "upper").translate(x, 0.058, 0.036)
     parts.append(upper)
-    # ankle collar (high top)
-    collar = revolve([(0.048, 0.0), (0.053, 0.028), (0.047, 0.054)], seg=14, mat="shoe_dark", smooth=True)
+    # lateral accent panel (breaks the off-white mass, references the side stripe)
+    side = box((0.005, 0.026, 0.078), center=(x + s * 0.049, 0.058, 0.050),
+               mat="shoe_dark", bevel=0.003)
+    parts.append(side.rotate((1, 0, 0), 6))
+    # ankle collar (low top)
+    collar = revolve([(0.048, 0.0), (0.053, 0.026), (0.049, 0.050)], seg=20, mat="shoe_dark", smooth=True)
     collar = collar.scale(1.05, 1.0, 0.92).translate(x, 0.086, -0.030)
     parts.append(collar)
     # tongue
     tongue = box((0.034, 0.056, 0.014), center=(x, 0.104, 0.022), mat="shoe_dark", bevel=0.004)
     parts.append(tongue)
-    # laces across the instep
+    # lace panel sunk into the instep, then the laces across it
+    panel = box((0.046, 0.014, 0.092), center=(x, 0.104, 0.030), mat="shoe_dark", bevel=0.003)
+    parts.append(panel.rotate((1, 0, 0), 10))
     for i in range(4):
         t = i / 3.0
-        lc = box((0.040, 0.006, 0.008), center=(x, 0.098 + t * 0.026, 0.058 - t * 0.040), mat="shoe_dark", bevel=0.002)
-        parts.append(lc)
+        lc = box((0.050, 0.007, 0.008), center=(x, 0.112 + t * 0.016, 0.070 - t * 0.032),
+                 mat="shoe_white", bevel=0.002)
+        parts.append(lc.rotate((1, 0, 0), 10))
+    for sx in (-1, 1):
+        for i in range(4):
+            t = i / 3.0
+            parts.append(superellipsoid(0.0045, 0.0045, 0.0045, u=8, v=6, e1=0.9, e2=0.9,
+                                        mat="shoe_dark", smooth=True).translate(
+                x + sx * 0.025, 0.110 + t * 0.016, 0.066 - t * 0.032))
     # heel patch
     heel = box((0.052, 0.030, 0.010), center=(x, 0.062, -0.086), mat="shoe_dark", bevel=0.003)
     parts.append(heel)
@@ -818,18 +907,33 @@ _HEAD_MESH_CACHE = [None]
 
 
 def set_anchors(head: Mesh):
+    """Face anchors, expressed in head radii so a bigger head keeps the layout."""
     global PROBE
     _HEAD_MESH_CACHE[0] = head
     PROBE = make_surface_probe(head)
-    ez = probe_surface(head, 0.066, 1.430)
-    A["eye"] = np.array([0.066, 1.430, ez - 0.024])
-    bz = probe_surface(head, 0.072, 1.500)
-    A["brow"] = np.array([0.072, 1.494, bz + 0.001])
-    nz = probe_surface(head, 0.0, 1.360)
-    A["nose"] = np.array([0.0, 1.360, nz - 0.008])
-    mz = probe_surface(head, 0.0, 1.306)
-    A["mouth"] = np.array([0.0, 1.306, mz - 0.002])
-    A["ear"] = np.array([0.134, 1.392, -0.014])
+    hc, hr = HEAD_C, HEAD_R
+    ex, ey = 0.066 * (hr[0] / 0.143), hc[1] - 0.002
+    ez = probe_surface(head, ex, ey)
+    A["eye"] = np.array([ex, ey, ez - 0.024])
+    bx, by = 0.072 * (hr[0] / 0.143), ey + 0.064 * (hr[1] / 0.174)
+    bz = probe_surface(head, bx, by)
+    A["brow"] = np.array([bx, by, bz + 0.001])
+    ny = ey - 0.070 * (hr[1] / 0.174)
+    nz = probe_surface(head, 0.0, ny)
+    A["nose"] = np.array([0.0, ny, nz - 0.008])
+    my = ey - 0.124 * (hr[1] / 0.174)
+    mz = probe_surface(head, 0.0, my)
+    A["mouth"] = np.array([0.0, my, mz - 0.002])
+    A["ear"] = np.array([0.134 * (hr[0] / 0.143), ey - 0.038 * (hr[1] / 0.174),
+                         -0.014 * (hr[2] / 0.151)])
+
+
+FS = HEAD_R[0] / 0.143          # face decal scale (keeps eyes/brows proportional)
+
+
+def face_scale(mesh, ax, ay):
+    """Scale a face decal about its own anchor so it grows with the head."""
+    return mesh.translate(-ax, -ay, 0.0).scale(FS, FS, 1.0).translate(ax, ay, 0.0)
 
 
 def build_bryan():
@@ -842,7 +946,8 @@ def build_bryan():
     def head_custom(sk: Skeleton):
         v = head.verts
         y, z = v[:, 1], v[:, 2]
-        f = smoothstep(1.336, 1.266, y) * smoothstep(-0.03, 0.05, z)
+        my = float(A["mouth"][1])
+        f = smoothstep(my + 0.022, my - 0.034, y) * smoothstep(-0.03, 0.05, z)
         w_jaw = np.clip(f, 0, 1) * 0.8
         W = np.zeros((len(v), 2))
         W[:, 0] = 1.0 - w_jaw
@@ -852,12 +957,14 @@ def build_bryan():
     parts.append(Part(head, ["head", "jaw"], custom=head_custom))
     for side in ("R", "L"):
         parts.append(Part(ear_mesh(side), ["head"]))
-        parts.append(Part(eye_meshes(side), [f"eye.{side}"]))
+        ex_, ey_ = float(A["eye"][0]) * side_sign(side), float(A["eye"][1])
+        parts.append(Part(face_scale(eye_meshes(side), ex_, ey_), [f"eye.{side}"]))
         up, low = lid_meshes(side)
-        parts.append(Part(up, [f"lid_up.{side}"]))
-        parts.append(Part(low, [f"lid_low.{side}"]))
-        parts.append(Part(brow_mesh(side), [f"brow.{side}"]))
-    parts.append(Part(nose_mesh(), ["head"]))
+        parts.append(Part(face_scale(up, ex_, ey_), [f"lid_up.{side}"]))
+        parts.append(Part(face_scale(low, ex_, ey_), [f"lid_low.{side}"]))
+        bx_ = float(A["brow"][0]) * side_sign(side)
+        parts.append(Part(face_scale(brow_mesh(side), bx_, float(A["brow"][1])), [f"brow.{side}"]))
+    parts.append(Part(face_scale(nose_mesh(), 0.0, float(A["nose"][1])), ["head"]))
 
     lips, cavity, teeth, tongue = mouth_meshes()
     mouth = A["mouth"]
@@ -874,6 +981,8 @@ def build_bryan():
         W[:, 3] = corner * (x < 0) * 0.85
         return ["head", "jaw", "mouth_corner.L", "mouth_corner.R"], W
 
+    my_ = float(mouth[1])
+    lips, cavity, teeth, tongue = (face_scale(m, 0.0, my_) for m in (lips, cavity, teeth, tongue))
     parts.append(Part(lips, ["head", "jaw", "mouth_corner.L", "mouth_corner.R"], custom=mouth_custom))
     parts.append(Part(cavity, ["jaw"]))
     parts.append(Part(teeth, ["head"]))
@@ -884,11 +993,13 @@ def build_bryan():
     parts.append(Part(hips_mesh(), ["hips"]))
     for side in ("R", "L"):
         parts.append(Part(arm_meshes(side), [f"upperarm.{side}", f"forearm.{side}", f"shoulder.{side}"]))
-        parts.append(Part(hand_mesh(side), [f"hand.{side}"]))
+        parts.append(Part(palm_mesh(side), [f"hand.{side}"]))
+        for fm, bone in finger_meshes(side):
+            parts.append(Part(fm, [bone]))
         parts.append(Part(leg_meshes(side), [f"thigh.{side}", f"shin.{side}"]))
         parts.append(Part(shoe_meshes(side), [f"foot.{side}"]))
-    neck = revolve([(0.049, 0.0), (0.053, 0.05), (0.049, 0.10)], seg=14, mat="skin", smooth=True)
-    neck = neck.translate(0, 1.176, -0.004)
+    neck = revolve([(0.052, 0.0), (0.056, 0.05), (0.052, 0.12)], seg=14, mat="skin", smooth=True)
+    neck = neck.translate(0, 1.000, -0.004)
     parts.append(Part(neck, ["neck", "head", "chest"]))
     return parts, skel, lib
 
