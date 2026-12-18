@@ -557,20 +557,135 @@ def hair_meshes():
 # --------------------------------------------------------------------------- #
 # body
 # --------------------------------------------------------------------------- #
+SKIRT_TOP = 0.700      # onde a blusa deixa de afinar
+HEM_X = 0.186          # meia-largura da barra (cobre o quadril)
+HEM_Z = 0.130          # meia-profundidade da barra
+FLARE_TOP = 0.720      # a barra abre do cós para baixo
+FLARE_BOT = 0.655
+HEM_BOTTOM = 0.607     # fundo do corpo (a barra passa um pouco dele)
+
+
+def _hoodie_radial(y):
+    """Fatores radiais (x e z) do corpo do moletom em `y`, já com a saia reta da barra.
+
+    A partir de ``SKIRT_TOP`` o corpo não afina mais: ele desce praticamente reto
+    até a barra, como um moletom caindo por cima do cós da calça.
+    """
+    ry, e1 = 0.238, 0.66
+    ray = min(max((y - 0.845) / ry, -1.0), 1.0)
+    sv = math.copysign(abs(ray) ** (1.0 / e1), ray)
+    f = math.sqrt(max(1.0 - sv * sv, 0.0)) ** e1
+    y0 = SKIRT_TOP - 0.845
+    sv0 = math.copysign(abs(y0 / ry) ** (1.0 / e1), y0)
+    f0 = math.sqrt(max(1.0 - sv0 * sv0, 0.0)) ** e1
+    f = max(f, f0)          # daqui para baixo a blusa desce reta (cilindro)
+    tt = min(max(((y - 0.845) + ry) / (2.0 * ry), 0.0), 1.0)
+    wx = (1.0 - 0.055 * (1 - tt) ** 1.5) * (1.0 + 0.075 * math.exp(-(((tt - 0.90) / 0.14) ** 2)))
+    wz = 1.0 - 0.045 * (1 - tt) ** 1.6
+    flare = 1.0 + 0.055 * smoothstep(0.700, 0.612, y)
+    return f * wx * flare, f * wz * flare
+
+
+def _hoodie_section(y, k=1.0, seg=44):
+    """Seção horizontal do corpo do moletom em `y` (mesma matemática de torso_mesh)."""
+    e2 = 0.62
+    fx, fz = _hoodie_radial(y)
+    pts = []
+    for i in range(seg):
+        u = 2.0 * math.pi * i / seg
+        cu = math.copysign(abs(math.cos(u)) ** e2, math.cos(u))
+        su = math.copysign(abs(math.sin(u)) ** e2, math.sin(u))
+        pts.append((0.186 * fx * cu * k, y, 0.136 * fz * su * k))
+    return np.array(pts, float)
+
+
+def hoodie_hem_band(seg=44):
+    """Borda enrolada da barra: nasce no fim do corpo e vira para dentro.
+
+    É fina de propósito — nada de aba sobrando embaixo da blusa. A parte de cima
+    fica escondida dentro da malha do corpo; só aparece o rolinho da borda.
+    """
+    rings = [
+        (0.6130, 0.997),     # dentro do corpo (escondido)
+        (0.6105, 1.002),
+        (0.6075, 1.004),     # rolinho da borda
+        (0.6040, 0.995),
+        (0.6015, 0.965),
+        (0.6005, 0.920),     # vira para dentro e fecha
+    ]
+    verts = [_hoodie_section(y, k, seg) for y, k in rings]
+    verts = np.vstack(verts)
+    tris = []
+    for r in range(len(rings) - 1):
+        a0, b0 = r * seg, (r + 1) * seg
+        for i in range(seg):
+            j = (i + 1) % seg
+            tris += [(a0 + i, a0 + j, b0 + j), (a0 + i, b0 + j, b0 + i)]
+    m = Mesh(verts, np.array(tris, np.int32), ["hoodie_band"] * len(tris),
+             np.array([False] * len(tris)), "hem_band")
+    return _orient_outward(m)
+
+
+def torso_weights(mesh):
+    """Pesos do moletom: a barra fica presa ao quadril (como o cós da calça).
+
+    Sem isso a barra é puxada pelo ``spine`` quando o tronco gira: ela rasga na
+    junção com a calça, que é rígida no quadril. Aqui os 9 cm de baixo do corpo
+    vão para 100% ``hips`` e a mistura normal (hips/spine/chest) volta a valer
+    acima do cós.
+    """
+    slots = ["hips", "spine", "chest"]
+
+    def custom(sk: Skeleton):
+        W = chain_weights(mesh.verts, sk, slots, power=4.0)
+        w = smoothstep(0.735, 0.640, mesh.verts[:, 1])      # 1 na barra, 0 no cós
+        W[:, 0] = W[:, 0] * (1.0 - w) + w
+        W[:, 1] *= (1.0 - w)
+        W[:, 2] *= (1.0 - w)
+        W /= np.maximum(W.sum(axis=1, keepdims=True), 1e-9)
+        return slots, W
+
+    return custom
+
+
 def torso_mesh():
     m = superellipsoid(0.186, 0.238, 0.136, u=22, v=15, e1=0.66, e2=0.62, mat="hoodie", smooth=True)
     v = m.verts.copy()
     y = v[:, 1]
     t = np.clip((y + 0.238) / 0.476, 0, 1)
+    # saia reta na barra: em vez de afinar como um ovo, a blusa desce reta
+    ray = np.clip(v[:, 1] / 0.238, -1, 1)
+    sv = np.sign(ray) * np.abs(ray) ** (1.0 / 0.66)
+    f = np.sqrt(np.clip(1 - sv * sv, 0, 1)) ** 0.66
+    y0 = SKIRT_TOP - 0.845
+    sv0 = math.copysign(abs(y0 / 0.238) ** (1.0 / 0.66), y0)
+    f0 = math.sqrt(max(1 - sv0 * sv0, 0)) ** 0.66
+    f_eff = np.maximum(f, f0)   # saia reta: não afina abaixo de SKIRT_TOP
+    grow = f_eff / np.maximum(f, 1e-6)
+    v[:, 0] *= grow
+    v[:, 2] *= grow
     v[:, 0] *= 1.0 - 0.055 * (1 - t) ** 1.5
     v[:, 2] *= 1.0 - 0.045 * (1 - t) ** 1.6
     v[:, 0] *= 1.0 + 0.075 * np.exp(-(((t - 0.90) / 0.14) ** 2))
     v[:, 2] += 0.012 * np.clip(v[:, 2], 0, None) * np.clip(t - 0.30, 0, 1)
+    # a barra abre até HEM_X/HEM_Z: cobre o quadril como uma peça só, sem aba extra
+    yw = v[:, 1] + 0.845
+    wf = smoothstep(FLARE_TOP, FLARE_BOT, yw)
+    gx = f_eff * (1.0 - 0.055 * (1 - t) ** 1.5) * (1.0 + 0.075 * np.exp(-(((t - 0.90) / 0.14) ** 2)))
+    gz = f_eff * (1.0 - 0.045 * (1 - t) ** 1.6)
+    hx = (1.0 - wf) + wf * (HEM_X / 0.186) / np.maximum(gx, 1e-6)
+    hz = (1.0 - wf) + wf * (HEM_Z / 0.136) / np.maximum(gz, 1e-6)
+    v[:, 0] *= hx
+    v[:, 2] *= hz
     m = Mesh(v, m.tris, m.mats, m.smooth, "torso").translate(0, 0.845, 0)
+    # barra nervurada pintada na própria malha (nenhuma peça extra embaixo da blusa)
+    fmats = list(m.mats)
+    fc = m.verts[m.tris].mean(axis=1)
+    for i, cy_ in enumerate(fc[:, 1]):
+        if cy_ < 0.630:            # limite cai exatamente sobre um anel da malha (linha reta)
+            fmats[i] = "hoodie_band"
+    m = Mesh(m.verts, m.tris, fmats, m.smooth, "torso")
     parts = [m]
-    # ribbed hem band, straight-walled so it follows the sweater
-    band = superellipsoid(0.186, 0.017, 0.136, u=24, v=4, e1=0.22, e2=0.62, mat="hoodie_band", smooth=True)
-    parts.append(band.translate(0, P["hem_y"], 0))
     # hood bunched behind the neck
     hood = superellipsoid(0.146, 0.116, 0.100, u=20, v=13, e1=0.66, e2=0.7, mat="hoodie_dark", smooth=True)
     hv = hood.verts.copy()
@@ -715,30 +830,69 @@ def leg_meshes(side):
     flap = box((0.024, 0.020, 0.092), center=(s * (P["leg_x"] + 0.077), 0.594, 0.006), mat="pants_dark", bevel=0.005)
     cuff = revolve([(0.062, -0.018), (0.066, 0.0), (0.062, 0.018)], seg=14, mat="pants_band", smooth=True)
     cuff = cuff.translate(x + s * 0.002, 0.160, 0.012)
-    return merge(leg, pocket, flap, cuff, name="leg")
+    m = merge(leg, pocket, flap, cuff, name="leg")
+    # o topo da coxa afina um pouco: assim ele fica dentro da barra do moletom
+    lv = m.verts.copy()
+    k = 1.0 - 0.085 * smoothstep(0.600, 0.645, lv[:, 1])
+    lv[:, 0] = x + (lv[:, 0] - x) * k
+    lv[:, 2] = 0.002 + (lv[:, 2] - 0.002) * k
+    return Mesh(lv, m.tris, m.mats, m.smooth, m.name)
 
 
-def _prism_xz(poly_xz, y0, y1, mat, smooth=False, bevel=0.0):
-    """Extrude a polygon defined in the XZ plane between two heights."""
-    poly = np.asarray(poly_xz, float)
-    if _signed_area2(poly[:, [0, 1]]) < 0:
-        poly = poly[::-1]
-    n = len(poly)
-    bottom = np.column_stack([poly, np.full(n, y0)])
-    top = np.column_stack([poly, np.full(n, y1)])
-    verts = np.vstack([bottom, top])
+def _loft_xz(rings, mat, smooth=False):
+    """Loft de polígonos no plano XZ. ``rings`` = [(poly (n,2), y), ...] de baixo p/ cima."""
+    n = len(rings[0][0])
+    verts = []
+    for poly, y in rings:
+        for px, pz in poly:
+            verts.append((float(px), float(y), float(pz)))
+    verts = np.array(verts, float)
     tris = []
-    for i in range(n):
-        j = (i + 1) % n
-        tris += [(i, j, n + j), (i, n + j, n + i)]
-    cx, cz = poly[:, 0].mean(), poly[:, 1].mean()
-    verts = np.vstack([verts, [cx, y0, cz], [cx, y1, cz]])
-    cb, ct = 2 * n, 2 * n + 1
-    for i in range(n):
-        j = (i + 1) % n
-        tris += [(cb, j, i), (ct, n + i, n + j)]
-    m = Mesh(verts, np.array(tris, np.int32), [mat] * len(tris), np.array([smooth] * len(tris)), "prism")
+    R = len(rings)
+    for r in range(R - 1):
+        a0, b0 = r * n, (r + 1) * n
+        for i in range(n):
+            j = (i + 1) % n
+            tris += [(a0 + i, a0 + j, b0 + j), (a0 + i, b0 + j, b0 + i)]
+    for side in (0, R - 1):
+        poly, y = rings[side]
+        base = side * n
+        cx = float(np.mean(poly[:, 0]))
+        cz = float(np.mean(poly[:, 1]))
+        verts = np.vstack([verts, [cx, float(y), cz]])
+        c = len(verts) - 1
+        for i in range(n):
+            j = (i + 1) % n
+            tris.append((c, base + j, base + i) if side == 0 else (c, base + i, base + j))
+    m = Mesh(verts, np.array(tris, np.int32), [mat] * len(tris),
+             np.array([smooth] * len(tris)), "loft")
     return _orient_outward(m)
+
+
+def _prism_xz(poly_xz, y0, y1, mat, smooth=False, bevel=0.0, scale=1.0, center=(0.0, 0.030)):
+    """Sólido com a planta definida em XZ, de ``y0`` até ``y1``.
+
+    ``bevel`` arredonda as bordas (anel menor em cima e embaixo), ``scale``
+    encolhe a planta em torno de ``center``. É o que dá à sola uma silhueta
+    arredondada em vez de um tijolo.
+    """
+    poly = np.asarray(poly_xz, float)
+    if _signed_area2(poly) < 0:
+        poly = poly[::-1]
+    c0, c1 = float(center[0]), float(center[1])
+
+    def sp(k):
+        return np.column_stack([c0 + (poly[:, 0] - c0) * k, c1 + (poly[:, 1] - c1) * k])
+
+    b = float(bevel)
+    if b > 1e-6:
+        extent = max(float(np.abs(poly[:, 0] - c0).max()), float(np.abs(poly[:, 1] - c1).max()), 1e-6)
+        kk = max(0.05, 1.0 - b / extent)
+        rings = [(sp(scale * kk), y0), (sp(scale), y0 + b),
+                 (sp(scale), y1 - b), (sp(scale * kk), y1)]
+    else:
+        rings = [(sp(scale), y0), (sp(scale), y1)]
+    return _loft_xz(rings, mat, smooth)
 
 
 def _signed_area2(poly):
@@ -747,67 +901,79 @@ def _signed_area2(poly):
 
 
 def shoe_meshes(side):
-    """Black/white high-top: footprint sole, tapered upper, white toe and laces."""
+    """Cream sneaker: proper horizontal sole stack, tapered upper, dark accents.
+
+    The sole layers are real horizontal slabs (outsole, midsole, welt) sitting
+    under the upper; the upper, collar, tongue and lace panel are built as one
+    group so they can be seated on top of the sole without a seam.
+    """
     s = side_sign(side)
     x = s * (P["leg_x"] + 0.002)
     # footprint in local XZ, heel at -Z, toe at +Z
     fp = [
         (-0.044, -0.078), (0.044, -0.078), (0.052, -0.040), (0.054, 0.030),
-        (0.046, 0.105), (0.028, 0.140), (-0.028, 0.140), (-0.046, 0.105),
+        (0.047, 0.100), (0.030, 0.126), (-0.030, 0.126), (-0.047, 0.100),
         (-0.054, 0.030), (-0.052, -0.040),
     ]
     fp = [(px, pz + 0.030) for px, pz in fp]
-    parts = []
-    outsole = _prism_xz([(px * 1.02, pz * 1.01) for px, pz in fp], 0.0, 0.017, mat="shoe_dark", smooth=False)
-    parts.append(outsole.translate(x, 0, 0))
-    mid = _prism_xz(fp, 0.017, 0.036, mat="sole", smooth=False)
-    parts.append(mid.translate(x, 0, 0))
-    stripe = _prism_xz([(px * 0.975, pz) for px, pz in fp], 0.036, 0.046, mat="shoe_white", smooth=False)
-    parts.append(stripe.translate(x, 0, 0))
+    sole_parts = []
+    outsole = _prism_xz(fp, 0.000, 0.017, mat="shoe_dark", bevel=0.004, scale=1.02)
+    sole_parts.append(outsole.translate(x, 0, 0))
+    mid = _prism_xz(fp, 0.017, 0.038, mat="sole", bevel=0.004, scale=1.0)
+    sole_parts.append(mid.translate(x, 0, 0))
+    welt = _prism_xz(fp, 0.036, 0.056, mat="shoe_white", bevel=0.004, scale=0.975)
+    sole_parts.append(welt.translate(x, 0, 0))
+
+    # ---- upper group (seated on the sole) ---------------------------------- #
+    LIFT = 0.047
+    up = []
     # upper: rounded wedge, toe box lowered
-    upper = superellipsoid(0.050, 0.062, 0.118, u=18, v=13, e1=0.5, e2=0.46, mat="shoe_black", smooth=True)
+    upper = superellipsoid(0.050, 0.062, 0.118, u=20, v=15, e1=0.5, e2=0.46, mat="shoe_black", smooth=True)
     uv = upper.verts.copy()
     zt = np.clip((uv[:, 2] + 0.118) / 0.236, 0, 1)         # 0 heel -> 1 toe
     uv[:, 1] = uv[:, 1] * (0.78 + 0.22 * (1 - zt) ** 0.8) - 0.014 * zt**2
     uv[:, 0] *= 1.0 - 0.10 * zt**2
     upper = Mesh(uv, upper.tris, upper.mats, upper.smooth, "upper")
-    # white toe panel by face position (no extra geometry)
-    face_z = upper.verts[upper.tris].mean(axis=1)[:, 2]
+
+    _lo_verts = upper.verts.copy()        # cabedal em coordenadas locais (antes de assentar)
+
+    def _surf_y(lx, lz, pad=0.0, band=0.012):
+        """Altura do topo do cabedal num ponto (x, z) local (só a metade de cima)."""
+        d = np.hypot(_lo_verts[:, 0] - lx, _lo_verts[:, 2] - lz)
+        sel = d < max(band, float(d.min()) + 1e-6)
+        return float(_lo_verts[sel, 1].max()) + pad
+
+    # ---- painéis por material (sem geometria extra: nada flutua) ------------ #
+    # Os cortes seguem os meridianos e os anéis da malha, então a divisa entre
+    # as cores fica reta (antes ela cortava faces no meio e serrilhava).
+    fc = upper.verts[upper.tris].mean(axis=1)
     mats = list(upper.mats)
-    for i, z in enumerate(face_z):
-        if z > 0.124:
-            mats[i] = "shoe_white"
+    for i, (cx_, cy_, cz_) in enumerate(fc):
+        ang = math.atan2(abs(cx_), cz_)           # 0 = bico, pi/2 = lateral
+        if ang < 0.62 and cy_ > 0.010:
+            mats[i] = "shoe_dark"                  # peito do pé / língua
+        elif cy_ > 0.028 and cz_ < 0.0:
+            mats[i] = "shoe_dark"                  # gola do tornozelo
     upper = Mesh(upper.verts, upper.tris, mats, upper.smooth, "upper").translate(x, 0.058, 0.036)
-    parts.append(upper)
-    # lateral accent panel (breaks the off-white mass, references the side stripe)
-    side = box((0.005, 0.026, 0.078), center=(x + s * 0.049, 0.058, 0.050),
-               mat="shoe_dark", bevel=0.003)
-    parts.append(side.rotate((1, 0, 0), 6))
-    # ankle collar (low top)
-    collar = revolve([(0.048, 0.0), (0.053, 0.026), (0.049, 0.050)], seg=20, mat="shoe_dark", smooth=True)
-    collar = collar.scale(1.05, 1.0, 0.92).translate(x, 0.086, -0.030)
-    parts.append(collar)
-    # tongue
-    tongue = box((0.034, 0.056, 0.014), center=(x, 0.104, 0.022), mat="shoe_dark", bevel=0.004)
-    parts.append(tongue)
-    # lace panel sunk into the instep, then the laces across it
-    panel = box((0.046, 0.014, 0.092), center=(x, 0.104, 0.030), mat="shoe_dark", bevel=0.003)
-    parts.append(panel.rotate((1, 0, 0), 10))
+    up.append(upper)
+
+    # lateral accent panel
+    up.append(box((0.005, 0.026, 0.078), center=(x + s * 0.049, 0.058, 0.050),
+                  mat="shoe_dark", bevel=0.003).rotate((1, 0, 0), 6))
+
+    # cadarços: tiras deitadas sobre o peito do pé (seguem a superfície)
     for i in range(4):
         t = i / 3.0
-        lc = box((0.050, 0.007, 0.008), center=(x, 0.112 + t * 0.016, 0.070 - t * 0.032),
-                 mat="shoe_white", bevel=0.002)
-        parts.append(lc.rotate((1, 0, 0), 10))
-    for sx in (-1, 1):
-        for i in range(4):
-            t = i / 3.0
-            parts.append(superellipsoid(0.0045, 0.0045, 0.0045, u=8, v=6, e1=0.9, e2=0.9,
-                                        mat="shoe_dark", smooth=True).translate(
-                x + sx * 0.025, 0.110 + t * 0.016, 0.066 - t * 0.032))
+        lz = -0.030 + t * 0.090
+        ly = _surf_y(0.0, lz) + 0.058 + 0.002      # +0.058 = centro do cabedal
+        up.append(box((0.046, 0.006, 0.008), center=(x, ly, lz + 0.036),
+                      mat="shoe_white", bevel=0.002))
+
     # heel patch
-    heel = box((0.052, 0.030, 0.010), center=(x, 0.062, -0.086), mat="shoe_dark", bevel=0.003)
-    parts.append(heel)
-    m = merge(*parts, name="shoe")
+    up.append(box((0.052, 0.030, 0.010), center=(x, 0.062, -0.086), mat="shoe_dark", bevel=0.003))
+
+    body = merge(*up, name="upper_group").translate(0, LIFT, 0)
+    m = merge(*sole_parts, body, name="shoe")
     # keep the sole exactly on the floor plane
     return m.translate(0, 0.004 - float(m.verts[:, 1].min()), 0)
 
@@ -908,7 +1074,8 @@ def build_bryan():
     parts.append(Part(plate, ["head", "jaw"], custom=plate_custom))
     parts.append(Part(hair_meshes(), ["head"]))
 
-    parts.append(Part(torso_mesh(), ["hips", "spine", "chest"]))
+    torso = torso_mesh()
+    parts.append(Part(torso, ["hips", "spine", "chest"], custom=torso_weights(torso)))
     parts.append(Part(hips_mesh(), ["hips"]))
     for side in ("R", "L"):
         parts.append(Part(arm_meshes(side), [f"upperarm.{side}", f"forearm.{side}", f"shoulder.{side}"]))

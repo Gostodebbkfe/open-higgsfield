@@ -611,7 +611,7 @@ def render(
                 atten = np.ones(len(ndl), np.float32)
                 for (lm, VP_l, dmap, bias, ortho) in shadow_maps:
                     if lm is L:
-                        atten = _shadow_lookup(pos + nrm * 0.01, VP_l, dmap, bias, ortho)
+                        atten = _shadow_lookup(pos + nrm * 0.016, VP_l, dmap, bias, ortho)
                         break
                 h = normalize(ld[None, :] + vdir)
                 spec = np.clip(np.einsum("ij,ij->i", nrm, h), 0, None) ** shin * (shin + 8) / (8 * math.pi)
@@ -628,7 +628,7 @@ def render(
                 atten = win / (1.0 + dist**2) * 4.0
                 for (lm, VP_l, dmap, bias, ortho) in shadow_maps:
                     if lm is L:
-                        sl = _shadow_lookup(pos, VP_l, dmap, bias, ortho)
+                        sl = _shadow_lookup(pos + nrm * 0.014, VP_l, dmap, bias, ortho)
                         atten = atten * sl[:, None]
                         break
                 h = normalize(ld + vdir)
