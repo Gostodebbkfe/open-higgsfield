@@ -149,7 +149,7 @@ def expression(name):
         return merge_poses(eyes(1.05), brows(0.0015, -8.0, inner_up=1.0),
                            mouth(-0.006, 2.0), {"head": (2.0, 0.0, 0.0)})
     if name == "yawn":
-        return merge_poses(eyes(0.58), brows(0.0075, 7.0), mouth(0.0, 13.0),
+        return merge_poses(eyes(0.58), brows(0.0045, 5.0), mouth(0.0, 13.0),
                            {"head": (-4.0, 0.0, 0.0), "neck": (-3.0, 0.0, 0.0),
                             "spine": (-4.0, 0.0, 0.0)})
     if name == "blink":
@@ -260,7 +260,7 @@ KEYS = [
                        arms(up=120.0, forward=-4.0, elbow=-14.0),
                        {"spine": (-4.0, 0.0, 0.0), "chest": (-3.0, 0.0, 0.0),
                         "neck": (-4.0, 0.0, 0.0), "head": (-6.0, 0.0, 0.0)},
-                       eyes(0.55), brows(0.005, 5.0), mouth(0.0, 10.0))),
+                       eyes(0.55), brows(0.0035, 4.0), mouth(0.0, 10.0))),
     # lean forward, hands on the mattress
     (3.30, merge_poses(sitting(hip_drop=0.125, thigh=-58.0, shin=70.0),
                        arms(up=26.0, forward=-34.0, elbow=-14.0),
