@@ -43,4 +43,4 @@ This is a manual relay, not an automated polling service. No Arena GitHub write 
 
 ## Current phase
 
-Phase 2: formalize result validation and the human approval protocol. The relay remains manual until a separately reviewed broker or other trusted write path is designed.
+Phase 3: implement and independently test a fail-closed approval validator. It is not connected to an executor; the existing worker remains read-only. The relay remains manual until a separately reviewed integration and trusted write path are designed.
