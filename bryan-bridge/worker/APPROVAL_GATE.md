@@ -14,6 +14,8 @@ python3 -m unittest -v
 ## Checks added by the gate
 
 - Task ID, branch, and operation must match values supplied independently by the operator/reviewed plan.
+- Unknown task fields are rejected, matching the task schema's strict-field policy; malformed operation/status types fail closed.
+- Wildcard path patterns and paths into Git metadata (`.git`) are rejected.
 - The expected target branch must appear in a trusted allowlist supplied by the caller; the task cannot define or expand that allowlist.
 - Only `write_changes` and `run_tests` are eligible for this gate. `propose_changes` is not an executable action.
 - `approval_required` must be exactly true.
