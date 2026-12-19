@@ -27,23 +27,32 @@ Stop repeated polling with Ctrl+C.
 - Does not write to GitHub or the local workspace.
 - Does not access Arena API keys or GitHub credentials.
 
-This is a connectivity/protocol prototype, not yet an executor and not yet connected to ChatGPT automatically.
-
+This is a connectivity/protocol prototype, not an executor and not connected
+automatically to ChatGPT.
 
 ## Approval validation
 
-The separate `approval_validator.py` module validates narrowly scoped approvals and fails closed. It is not wired into this read-only worker. See `APPROVAL_VALIDATOR.md` and run its unit tests before any future integration.
-
-The validator requires exact task, branch, action, and path-set matches; rejects expired or not-yet-active approvals; and caps approval lifetime at 15 minutes. It never executes work.
-
+`approval_validator.py` validates narrowly scoped approvals and fails closed.
+It is not wired into the read-only worker. See `APPROVAL_VALIDATOR.md`.
 
 ## Approval gate (validation only)
 
-`approval_gate.py` binds a task to its approval and to a separately supplied trusted execution plan and branch allowlist. It is not connected to this worker and does not execute actions. See `APPROVAL_GATE.md` and run the unit tests with:
+`approval_gate.py` binds a task to its approval and to a separately supplied
+trusted execution plan and branch allowlist. It is not connected to this worker
+and does not execute actions. See `APPROVAL_GATE.md`.
+
+## Proposal-only review
+
+`proposal_validator.py` validates review artifacts against a separately
+trusted task, source branch, target branch, base commit SHA, and path allowlist.
+It accepts create/update suggestions only. It never applies diffs, runs
+suggested tests, accesses GitHub, or modifies files. See `PROPOSAL_REVIEW.md`.
+
+Run its unit tests from this directory:
 
 ```bash
-cd bryan-bridge/worker
-python3 -m unittest -v
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest -v test_proposal_validator.py
 ```
 
-The worker remains strictly read-only. Do not treat a successful gate validation as permission for this prototype to write or execute anything.
+The read-only worker remains strictly read-only. A valid proposal is not
+approval to apply a change. No write executor is connected.
