@@ -44,8 +44,14 @@ def _safe_relative_path(path: Any) -> bool:
         return False
     if re.match(r"^[A-Za-z]:", path):
         return False
+    if any(char in path for char in "*?[]{}"):
+        return False
     parts = path.split("/")
-    return all(part not in {"", ".", ".."} for part in parts)
+    if not all(part not in {"", ".", ".."} for part in parts):
+        return False
+    if parts[0].lower() == ".git":
+        return False
+    return True
 
 
 def validate_approval(
