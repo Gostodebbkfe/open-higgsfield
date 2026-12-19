@@ -67,6 +67,14 @@ class ApprovalValidatorTests(unittest.TestCase):
         approval = dict(BASE, approved_paths=["bryan/../secret.txt"])
         self.assertTrue(validate_approval(approval, **EXPECTED))
 
+    def test_wildcard_path_blocks(self):
+        approval = dict(BASE, approved_paths=["bryan/*.txt"])
+        self.assertTrue(validate_approval(approval, **EXPECTED))
+
+    def test_git_metadata_path_blocks(self):
+        approval = dict(BASE, approved_paths=[".git/config"])
+        self.assertTrue(validate_approval(approval, **EXPECTED))
+
     def test_timezone_required(self):
         approval = dict(BASE, approved_at="2026-12-19T11:55:00")
         self.assertTrue(validate_approval(approval, **EXPECTED))
