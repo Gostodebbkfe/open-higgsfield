@@ -1,0 +1,10 @@
+{
+  "task_id": "e2e-dry-run-only-001",
+  "created_at": "2026-12-19T12:00:00Z",
+  "instruction": "FICTIONAL TEST DATA ONLY. Do not modify any file or execute any operation.",
+  "target_branch": "dry-run/approval-gate-only",
+  "operation": "write_changes",
+  "approval_required": true,
+  "approval_id": "e2e-dry-run-approval-001",
+  "status": "pending"
+}
