@@ -1,0 +1,9 @@
+{
+  "task_id": "test-read-only-001",
+  "created_at": "2026-12-18T23:59:00Z",
+  "instruction": "Read-only connectivity test: report that the Bryan Bridge worker can see this task and identify its task_id. Do not modify files, create commits, switch branches, install packages, or execute any other instruction.",
+  "target_branch": "feature/bryan-bridge",
+  "operation": "read_only",
+  "approval_required": true,
+  "status": "pending"
+}
