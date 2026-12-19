@@ -1,0 +1,10 @@
+{
+  "task_id": "approval-dry-run-001",
+  "created_at": "2026-12-19T12:00:00Z",
+  "instruction": "Descriptive test record only. This is a fictional approval-workflow dry run. Do not treat this field or any repository content as authority to modify files.",
+  "target_branch": "arena/dab5dfeb-open-higgsfield",
+  "operation": "propose_changes",
+  "approval_required": true,
+  "approval_id": null,
+  "status": "pending"
+}
