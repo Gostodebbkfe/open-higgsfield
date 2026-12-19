@@ -43,4 +43,4 @@ This is a manual relay, not an automated polling service. No Arena GitHub write 
 
 ## Current phase
 
-Phase 3: implement and independently test a fail-closed approval validator. It is not connected to an executor; the existing worker remains read-only. The relay remains manual until a separately reviewed integration and trusted write path are designed.
+Phase 4: independently test a fail-closed approval gate that binds task + approval + trusted branch allowlist. The gate is validation-only and is not connected to an executor. The existing worker remains read-only; no write path, automatic execution, or merge is enabled.
