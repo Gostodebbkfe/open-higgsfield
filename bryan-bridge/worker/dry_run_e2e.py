@@ -1,12 +1,8 @@
 #!/usr/bin/env python3
-"""End-to-end dry run for Bryan Bridge approval validation.
-
-This harness reads fictional JSON fixtures and calls the pure approval gate.
-It never writes files, accesses GitHub, runs commands, or executes approved work.
-The synthetic branch/path allowlist below is test data, not execution authority.
-"""
+"""Validation-only integration checks for the Bryan Bridge approval gate."""
 from __future__ import annotations
 
+import copy
 import json
 import sys
 from datetime import datetime, timezone
@@ -17,7 +13,7 @@ from approval_gate import validate_approved_task
 HERE = Path(__file__).resolve().parent
 FIXTURES = HERE / "dry_run_fixtures"
 
-# Deliberately synthetic values: this is not a real target branch or approval.
+# Synthetic test values only; these are not execution authority.
 TRUSTED_PLAN = {
     "expected_task_id": "e2e-dry-run-only-001",
     "expected_branch": "dry-run/approval-gate-only",
@@ -34,46 +30,62 @@ def load_json(path: Path):
 
 
 def validate(task, approval):
-    return validate_approved_task(
-        task,
-        approval,
-        **TRUSTED_PLAN,
-        now=FIXED_NOW,
-    )
+    return validate_approved_task(task, approval, **TRUSTED_PLAN, now=FIXED_NOW)
 
 
 def main() -> int:
-    task_path = FIXTURES / "task.json"
-    approval_path = FIXTURES / "approval.json"
     try:
-        task = load_json(task_path)
-        approval = load_json(approval_path)
+        task = load_json(FIXTURES / "task.json")
+        approval = load_json(FIXTURES / "approval.json")
     except (OSError, json.JSONDecodeError) as exc:
         print(f"BLOCKED: fixture load failed: {exc}")
         return 2
 
-    errors = validate(task, approval)
-    if errors:
-        print("BLOCKED: baseline fixture rejected")
-        for error in errors:
+    baseline_errors = validate(task, approval)
+    if baseline_errors:
+        print("FAIL: baseline fictional fixture was rejected")
+        for error in baseline_errors:
             print(f"- {error}")
         return 1
 
     print("VALIDATED: fictional task + fictional approval passed the gate")
     print("NO ACTION TAKEN: validation only; no workspace or repository changes")
 
-    # Negative control: alter only the approval's path scope in memory.
-    tampered = dict(approval)
-    tampered["approved_paths"] = ["example/unapproved.txt"]
-    negative_errors = validate(task, tampered)
-    if not negative_errors:
-        print("FAIL: tampered approval unexpectedly passed")
-        return 1
+    # Each negative case changes an in-memory copy only.
+    cases = []
 
-    print("BLOCKED: tampered path scope was rejected as expected")
-    for error in negative_errors:
-        print(f"- {error}")
-    print("PASS: dry-run end-to-end checks completed; no action was executed")
+    changed_task = copy.deepcopy(task)
+    changed_task["target_branch"] = "dry-run/untrusted-branch"
+    cases.append(("task branch mismatch", changed_task, copy.deepcopy(approval)))
+
+    changed_approval = copy.deepcopy(approval)
+    changed_approval["expires_at"] = "2026-12-19T12:04:00Z"
+    cases.append(("expired approval", copy.deepcopy(task), changed_approval))
+
+    changed_approval = copy.deepcopy(approval)
+    changed_approval["approved_paths"] = ["../outside.txt"]
+    cases.append(("path traversal", copy.deepcopy(task), changed_approval))
+
+    changed_task = copy.deepcopy(task)
+    changed_task["approval_id"] = "different-approval-001"
+    cases.append(("approval ID mismatch", changed_task, copy.deepcopy(approval)))
+
+    changed_task = copy.deepcopy(task)
+    changed_task["status"] = "claimed"
+    cases.append(("ineligible task status", changed_task, copy.deepcopy(approval)))
+
+    changed_task = copy.deepcopy(task)
+    changed_task["unexpected_instruction"] = "must be rejected"
+    cases.append(("unknown task field", changed_task, copy.deepcopy(approval)))
+
+    for label, case_task, case_approval in cases:
+        errors = validate(case_task, case_approval)
+        if not errors:
+            print(f"FAIL: {label} unexpectedly passed")
+            return 1
+        print(f"BLOCKED: {label} rejected as expected")
+
+    print(f"PASS: baseline accepted; {len(cases)} negative cases blocked; no action executed")
     return 0
 
 
