@@ -49,7 +49,7 @@ def _safe_relative_path(path: Any) -> bool:
     parts = path.split("/")
     if not all(part not in {"", ".", ".."} for part in parts):
         return False
-    if parts[0].lower() == ".git":
+    if any(part.lower() == ".git" for part in parts):
         return False
     return True
 
