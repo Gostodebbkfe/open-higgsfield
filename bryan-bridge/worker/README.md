@@ -28,3 +28,10 @@ Stop repeated polling with Ctrl+C.
 - Does not access Arena API keys or GitHub credentials.
 
 This is a connectivity/protocol prototype, not yet an executor and not yet connected to ChatGPT automatically.
+
+
+## Approval validation
+
+The separate `approval_validator.py` module validates narrowly scoped approvals and fails closed. It is not wired into this read-only worker. See `APPROVAL_VALIDATOR.md` and run its unit tests before any future integration.
+
+The validator requires exact task, branch, action, and path-set matches; rejects expired or not-yet-active approvals; and caps approval lifetime at 15 minutes. It never executes work.
