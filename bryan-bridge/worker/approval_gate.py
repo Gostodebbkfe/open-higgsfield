@@ -10,6 +10,10 @@ from approval_validator import validate_approval
 
 _ALLOWED_WRITE_OPERATIONS = {"write_changes", "run_tests"}
 _ALLOWED_TASK_STATUSES = {"pending", "blocked_for_approval"}
+_ALLOWED_TASK_FIELDS = {
+    "task_id", "created_at", "instruction", "target_branch", "operation",
+    "approval_required", "approval_id", "status",
+}
 
 
 def validate_approved_task(
@@ -38,8 +42,12 @@ def validate_approved_task(
         "approval_id",
     }
     missing = sorted(required - set(task))
+    extra = sorted(set(task) - _ALLOWED_TASK_FIELDS)
     if missing:
         errors.append("task: missing required fields: " + ", ".join(missing))
+    if extra:
+        errors.append("task: unexpected fields: " + ", ".join(extra))
+    if missing or extra:
         return errors
 
     if task.get("task_id") != expected_task_id:
@@ -55,7 +63,7 @@ def validate_approved_task(
     if not allowed or expected_branch not in allowed:
         errors.append("target_branch: not present in the trusted branch allowlist")
 
-    if task.get("operation") not in _ALLOWED_WRITE_OPERATIONS:
+    if not isinstance(task.get("operation"), str) or task.get("operation") not in _ALLOWED_WRITE_OPERATIONS:
         errors.append("operation: only write_changes or run_tests can pass this gate")
     if task.get("operation") != expected_action:
         errors.append("operation: does not match the trusted approved action")
@@ -71,7 +79,7 @@ def validate_approved_task(
         errors.append("approval_id: task and approval identifiers do not match")
 
     status = task.get("status", "pending")
-    if status not in _ALLOWED_TASK_STATUSES:
+    if not isinstance(status, str) or status not in _ALLOWED_TASK_STATUSES:
         errors.append("status: task is not in a state eligible for approval validation")
 
     if errors:
