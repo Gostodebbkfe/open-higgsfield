@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Gostodebbkfe/open-higgsfield/blob/feature/bryan-bridge/bryan-bridge/protocol/approval.schema.json",
+  "title": "Bryan Bridge Human Approval",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "approval_id",
+    "task_id",
+    "decision",
+    "target_branch",
+    "approved_action",
+    "approved_paths",
+    "approved_by",
+    "approved_at",
+    "expires_at"
+  ],
+  "properties": {
+    "approval_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$"
+    },
+    "task_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$"
+    },
+    "decision": {
+      "const": "approved"
+    },
+    "target_branch": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "approved_action": {
+      "type": "string",
+      "enum": [
+        "write_changes",
+        "run_tests"
+      ]
+    },
+    "approved_paths": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500,
+        "pattern": "^(?!/)(?!.*(^|/)\\.\\.?(/|$))(?!.*\\\\).+$"
+      }
+    },
+    "approved_by": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "approved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  }
+}
