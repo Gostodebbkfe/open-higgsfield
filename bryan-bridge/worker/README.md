@@ -35,3 +35,15 @@ This is a connectivity/protocol prototype, not yet an executor and not yet conne
 The separate `approval_validator.py` module validates narrowly scoped approvals and fails closed. It is not wired into this read-only worker. See `APPROVAL_VALIDATOR.md` and run its unit tests before any future integration.
 
 The validator requires exact task, branch, action, and path-set matches; rejects expired or not-yet-active approvals; and caps approval lifetime at 15 minutes. It never executes work.
+
+
+## Approval gate (validation only)
+
+`approval_gate.py` binds a task to its approval and to a separately supplied trusted execution plan and branch allowlist. It is not connected to this worker and does not execute actions. See `APPROVAL_GATE.md` and run the unit tests with:
+
+```bash
+cd bryan-bridge/worker
+python3 -m unittest -v
+```
+
+The worker remains strictly read-only. Do not treat a successful gate validation as permission for this prototype to write or execute anything.
