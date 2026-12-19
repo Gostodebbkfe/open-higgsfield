@@ -8,7 +8,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable
 
 _ID_RE = re.compile(r"^[A-Za-z0-9._-]{3,80}$")
-_ALLOWED_ACTIONS = {"write_changes", "run_tests"}\n_MAX_APPROVAL_TTL = timedelta(minutes=15)
+_ALLOWED_ACTIONS = {"write_changes", "run_tests"}
+_MAX_APPROVAL_TTL = timedelta(minutes=15)
 _REQUIRED_FIELDS = {
     "approval_id",
     "task_id",
@@ -136,6 +137,8 @@ def validate_approval(
     if approved_at is not None and expires_at is not None:
         if expires_at <= approved_at:
             errors.append("expires_at: must be later than approved_at")
+        elif expires_at - approved_at > _MAX_APPROVAL_TTL:
+            errors.append("expires_at: approval lifetime exceeds 15 minutes")
         if approved_at > current:
             errors.append("approved_at: approval is not active yet")
         if expires_at <= current:
