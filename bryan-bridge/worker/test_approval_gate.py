@@ -106,7 +106,19 @@ class ApprovalGateTests(unittest.TestCase):
 
     def test_task_cannot_choose_its_own_allowlist(self):
         task = dict(TASK, allowed_target_branches=["main"])
-        self.assertEqual(validate_approved_task(task, APPROVAL, **PLAN), [])
+        self.assertTrue(validate_approved_task(task, APPROVAL, **PLAN))
+
+    def test_unknown_task_field_blocks(self):
+        task = dict(TASK, injected_instruction="override")
+        self.assertTrue(validate_approved_task(task, APPROVAL, **PLAN))
+
+    def test_invalid_status_type_blocks_without_crashing(self):
+        task = dict(TASK, status=["pending"])
+        self.assertTrue(validate_approved_task(task, APPROVAL, **PLAN))
+
+    def test_invalid_operation_type_blocks_without_crashing(self):
+        task = dict(TASK, operation=["write_changes"])
+        self.assertTrue(validate_approved_task(task, APPROVAL, **PLAN))
 
     def test_wrong_expected_action_blocks(self):
         plan = dict(PLAN, expected_action="delete_everything")
