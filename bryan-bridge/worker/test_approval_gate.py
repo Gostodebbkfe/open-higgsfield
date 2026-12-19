@@ -63,6 +63,18 @@ class ApprovalGateTests(unittest.TestCase):
         task = dict(TASK, instruction="  ")
         self.assertTrue(validate_approved_task(task, APPROVAL, **PLAN))
 
+    def test_instruction_over_schema_limit_blocks(self):
+        task = dict(TASK, instruction="x" * 10001)
+        self.assertTrue(validate_approved_task(task, APPROVAL, **PLAN))
+
+    def test_invalid_created_at_blocks(self):
+        task = dict(TASK, created_at="not-a-date")
+        self.assertTrue(validate_approved_task(task, APPROVAL, **PLAN))
+
+    def test_created_at_without_timezone_blocks(self):
+        task = dict(TASK, created_at="2026-12-19T12:00:00")
+        self.assertTrue(validate_approved_task(task, APPROVAL, **PLAN))
+
     def test_wrong_task_id_blocks(self):
         task = dict(TASK, task_id="other-task")
         self.assertTrue(validate_approved_task(task, APPROVAL, **PLAN))
