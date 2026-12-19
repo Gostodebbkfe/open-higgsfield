@@ -13,7 +13,7 @@ BASE = {
     "approved_action": "write_changes",
     "approved_paths": ["bryan/demo/approval_dry_run.txt"],
     "approved_by": "human-test",
-    "approved_at": "2026-12-19T11:55:00Z",
+    "approved_at": "2026-12-19T12:00:00Z",
     "expires_at": "2026-12-19T12:15:00Z",
     "notes": "SIMULATION ONLY",
 }
@@ -36,6 +36,10 @@ class ApprovalValidatorTests(unittest.TestCase):
 
     def test_expired_approval_blocks(self):
         approval = dict(BASE, expires_at="2026-12-19T11:59:59Z")
+        self.assertTrue(validate_approval(approval, **EXPECTED))
+
+    def test_lifetime_over_fifteen_minutes_blocks(self):
+        approval = dict(BASE, expires_at="2026-12-19T12:15:01Z")
         self.assertTrue(validate_approval(approval, **EXPECTED))
 
     def test_wrong_task_blocks(self):
