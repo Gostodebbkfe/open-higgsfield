@@ -18,7 +18,7 @@
   "properties": {
     "task_id": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$"
+      "pattern": "^[a-zA-Z0-9._-]{3,80}$"
     },
     "status": {
       "type": "string",
