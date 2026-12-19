@@ -1,0 +1,12 @@
+{
+  "approval_id": "e2e-dry-run-approval-001",
+  "task_id": "e2e-dry-run-only-001",
+  "decision": "approved",
+  "target_branch": "dry-run/approval-gate-only",
+  "approved_action": "write_changes",
+  "approved_paths": ["example/does-not-exist.txt"],
+  "approved_by": "FICTIONAL DRY-RUN FIXTURE — NOT A HUMAN APPROVAL",
+  "approved_at": "2026-12-19T12:00:00Z",
+  "expires_at": "2026-12-19T12:10:00Z",
+  "notes": "Synthetic fixture only. No real authorization is granted."
+}
