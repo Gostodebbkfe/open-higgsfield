@@ -211,7 +211,7 @@ export function Viewer({
                   className="ohf-viewer-media"
                   src={url}
                   controls
-                  autoPlay
+                  preload="metadata"
                   loop
                   playsInline
                   onLoadedMetadata={(event) => measure(event.currentTarget)}
