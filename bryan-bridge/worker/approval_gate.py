@@ -50,10 +50,22 @@ def validate_approved_task(
     if missing or extra:
         return errors
 
-    if not isinstance(task.get("created_at"), str) or not task["created_at"].strip():
+    created_at = task.get("created_at")
+    if not isinstance(created_at, str) or not created_at.strip():
         errors.append("created_at: missing or invalid timestamp")
-    if not isinstance(task.get("instruction"), str) or not task["instruction"].strip():
+    else:
+        normalized_created_at = created_at[:-1] + "+00:00" if created_at.endswith("Z") else created_at
+        try:
+            parsed_created_at = datetime.fromisoformat(normalized_created_at)
+            if parsed_created_at.tzinfo is None or parsed_created_at.utcoffset() is None:
+                errors.append("created_at: timezone is required")
+        except ValueError:
+            errors.append("created_at: invalid ISO-8601 timestamp")
+    instruction = task.get("instruction")
+    if not isinstance(instruction, str) or not instruction.strip():
         errors.append("instruction: missing or invalid text")
+    elif len(instruction) > 10000:
+        errors.append("instruction: exceeds the 10000-character schema limit")
     if task.get("task_id") != expected_task_id:
         errors.append("task_id: does not match the trusted execution plan")
     if task.get("target_branch") != expected_branch:
