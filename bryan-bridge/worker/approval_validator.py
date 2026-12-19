@@ -4,11 +4,11 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable
 
 _ID_RE = re.compile(r"^[A-Za-z0-9._-]{3,80}$")
-_ALLOWED_ACTIONS = {"write_changes", "run_tests"}
+_ALLOWED_ACTIONS = {"write_changes", "run_tests"}\n_MAX_APPROVAL_TTL = timedelta(minutes=15)
 _REQUIRED_FIELDS = {
     "approval_id",
     "task_id",
