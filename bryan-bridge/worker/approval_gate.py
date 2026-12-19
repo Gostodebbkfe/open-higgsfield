@@ -38,8 +38,8 @@ def validate_approved_task(
         return ["task: missing or not a JSON object"]
 
     required = {
-        "task_id", "target_branch", "operation", "approval_required",
-        "approval_id",
+        "task_id", "created_at", "instruction", "target_branch",
+        "operation", "approval_required",
     }
     missing = sorted(required - set(task))
     extra = sorted(set(task) - _ALLOWED_TASK_FIELDS)
@@ -50,6 +50,10 @@ def validate_approved_task(
     if missing or extra:
         return errors
 
+    if not isinstance(task.get("created_at"), str) or not task["created_at"].strip():
+        errors.append("created_at: missing or invalid timestamp")
+    if not isinstance(task.get("instruction"), str) or not task["instruction"].strip():
+        errors.append("instruction: missing or invalid text")
     if task.get("task_id") != expected_task_id:
         errors.append("task_id: does not match the trusted execution plan")
     if task.get("target_branch") != expected_branch:
