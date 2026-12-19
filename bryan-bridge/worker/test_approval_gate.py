@@ -7,6 +7,8 @@ from approval_gate import validate_approved_task, approved_task_is_valid
 NOW = datetime(2026, 12, 19, 12, 5, tzinfo=timezone.utc)
 TASK = {
     "task_id": "gate-test-001",
+    "created_at": "2026-12-19T12:00:00Z",
+    "instruction": "Test-only approval gate validation.",
     "target_branch": "arena/dab5dfeb-open-higgsfield",
     "operation": "write_changes",
     "approval_required": True,
@@ -45,6 +47,20 @@ class ApprovalGateTests(unittest.TestCase):
     def test_missing_task_field_blocks(self):
         task = dict(TASK)
         del task["approval_id"]
+        self.assertTrue(validate_approved_task(task, APPROVAL, **PLAN))
+
+    def test_missing_created_at_blocks(self):
+        task = dict(TASK)
+        del task["created_at"]
+        self.assertTrue(validate_approved_task(task, APPROVAL, **PLAN))
+
+    def test_missing_instruction_blocks(self):
+        task = dict(TASK)
+        del task["instruction"]
+        self.assertTrue(validate_approved_task(task, APPROVAL, **PLAN))
+
+    def test_empty_instruction_blocks(self):
+        task = dict(TASK, instruction="  ")
         self.assertTrue(validate_approved_task(task, APPROVAL, **PLAN))
 
     def test_wrong_task_id_blocks(self):
