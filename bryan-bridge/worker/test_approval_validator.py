@@ -75,6 +75,14 @@ class ApprovalValidatorTests(unittest.TestCase):
         approval = dict(BASE, approved_paths=[".git/config"])
         self.assertTrue(validate_approval(approval, **EXPECTED))
 
+    def test_nested_git_metadata_path_blocks(self):
+        approval = dict(BASE, approved_paths=["bryan/.git/config"])
+        self.assertTrue(validate_approval(approval, **EXPECTED))
+
+    def test_case_insensitive_git_metadata_path_blocks(self):
+        approval = dict(BASE, approved_paths=["bryan/.GIT/config"])
+        self.assertTrue(validate_approval(approval, **EXPECTED))
+
     def test_timezone_required(self):
         approval = dict(BASE, approved_at="2026-12-19T11:55:00")
         self.assertTrue(validate_approval(approval, **EXPECTED))
