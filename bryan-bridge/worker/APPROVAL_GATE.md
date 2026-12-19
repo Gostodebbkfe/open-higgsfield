@@ -15,7 +15,7 @@ python3 -m unittest -v
 
 - Task ID, branch, and operation must match values supplied independently by the operator/reviewed plan.
 - Unknown task fields are rejected, matching the task schema's strict-field policy; malformed operation/status types fail closed.
-- The gate requires the task's schema-required `created_at` and non-empty `instruction` fields.
+- The gate requires the task's schema-required `created_at` and non-empty `instruction` fields; it validates the ISO-8601 timestamp with timezone and enforces the 10,000-character instruction limit.
 - Git metadata paths are rejected in any directory depth, case-insensitively (for example, `module/.GIT/config`).
 - Wildcard path patterns and paths into Git metadata (`.git`) are rejected.
 - The expected target branch must appear in a trusted allowlist supplied by the caller; the task cannot define or expand that allowlist.
