@@ -96,6 +96,11 @@ protagonist, nine shots and a camera that is directed, not recorded.
 - **Sound design is synthesized** in WebAudio: room tone, CRT hiss, radio static,
   birds, running water and the knocks on the door follow the same state that
   drives the picture.
+- **Two renderers.** WebGL is the full version (bloom, shadows). If the browser
+  or the sandbox refuses to hand out a GPU context, the film falls back to a
+  Canvas 2D renderer that projects the same set and the same camera as flat,
+  depth-sorted polygons — the acting, the blocking and the sound are identical.
+  The transport shows which one is running.
 - **Chapter rail, karaoke subtitles, keyboard transport** and a **"gravar vídeo"**
   button that records the canvas plus the mix to `.webm` via `MediaRecorder`.
 

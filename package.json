@@ -8,7 +8,8 @@
     "start": "next start",
     "brand": "node scripts/build-brand-assets.mjs",
     "film:check": "esbuild scripts/check-vendado-film.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/film-check.mjs --log-level=warning && node node_modules/.cache/film-check.mjs",
-    "preview:film": "node scripts/film-preview.mjs"
+    "preview:film": "node scripts/film-preview.mjs",
+    "film:check:2d": "esbuild scripts/check-vendado-canvas2d.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/film-check-2d.mjs --log-level=warning && node node_modules/.cache/film-check-2d.mjs"
   },
   "dependencies": {
     "@tanstack/react-virtual": "^3.14.10",

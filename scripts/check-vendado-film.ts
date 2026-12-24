@@ -106,6 +106,19 @@ for (const shot of SHOTS) {
   if (!seen.has(shot.id)) failures.push(`shot never rendered: ${shot.id}`);
 }
 
+/* When the shot says he acts, he must be visible and inside the frame. */
+const ACTOR_SHOTS = ["venda", "passos", "agua", "silencio"];
+for (const shotId of ACTOR_SHOTS) {
+  const shot = SHOTS.find((entry) => entry.id === shotId);
+  const start = shotStarts.get(shotId);
+  if (!shot || start === undefined) continue;
+  applyFrame(world, start + shot.duration * 0.6);
+  world.scene.updateMatrixWorld(true);
+  if (!world.character.root.visible) failures.push(`${shotId}: personagem invisível no plano em que atua`);
+  const head = project(world.character.head.getWorldPosition(new THREE.Vector3()), cameraAt(start + shot.duration * 0.6));
+  if (!inFrame(head)) failures.push(`${shotId}: personagem fora do quadro (x=${head.x.toFixed(2)} y=${head.y.toFixed(2)})`);
+}
+
 world.scene.updateMatrixWorld(true);
 for (const [shotId, subjects] of Object.entries(SUBJECTS)) {
   const start = shotStarts.get(shotId);

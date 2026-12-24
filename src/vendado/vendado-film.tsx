@@ -18,6 +18,8 @@ const INITIAL: Snapshot = {
   recording: false,
   fps: 0,
   gl: "WebGL",
+  mode: "webgl",
+  note: null,
   error: null,
 };
 
@@ -142,7 +144,8 @@ export function VendadoFilm() {
     if (!host) return;
     let player: FilmPlayer | null = null;
     try {
-      player = new FilmPlayer(host, setSnapshot);
+      const force2D = new URLSearchParams(window.location.search).has("2d");
+      player = new FilmPlayer(host, setSnapshot, { force2D });
     } catch {
       setFailure(
         "Seu navegador não conseguiu abrir o WebGL, que é o que desenha o filme. Tente Chrome, Edge, Firefox ou Safari atualizados.",
@@ -293,6 +296,12 @@ export function VendadoFilm() {
             {failure || snapshot.error ? (
               <p className="vd-failure">{failure ?? snapshot.error}</p>
             ) : null}
+
+            {snapshot.mode === "canvas2d" ? (
+              <p className="vd-compat" title={snapshot.note ?? undefined}>
+                modo compatibilidade · sem WebGL
+              </p>
+            ) : null}
           </div>
 
           <div className="vd-transport">
@@ -397,7 +406,8 @@ export function VendadoFilm() {
               {snapshot.gl} · {snapshot.fps || "—"} fps · som {snapshot.ready ? "pronto" : "carregando"}
             </p>
             <p className="vd-side__hint">
-              <kbd>espaço</kbd> play/pause · <kbd>←</kbd> <kbd>→</kbd> 5s
+              <kbd>espaço</kbd> play/pause · <kbd>←</kbd> <kbd>→</kbd> 5s ·{" "}
+              <a href="?2d">forçar modo 2D</a>
             </p>
           </div>
         </aside>

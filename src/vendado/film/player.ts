@@ -1,7 +1,13 @@
 /* The projector: renderer, camera, clock, recording and the React handshake.
 
    Three.js lives here and nowhere else in the app. The React layer only asks for
-   play/pause/seek and reads the snapshot that this loop publishes. */
+   play/pause/seek and reads the snapshot that this loop publishes.
+
+   Two renderers ship: WebGL (the full version, with bloom and shadows) and a
+   Canvas 2D fallback that projects the same set and the same camera as flat,
+   depth-sorted polygons. The fallback exists because a preview sandbox, a remote
+   desktop or a browser with the GPU disabled can refuse to hand out a WebGL
+   context — and the film should still play there. */
 
 import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
@@ -10,8 +16,11 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 
 import { FilmAudio, type MixState } from "./audio";
+import { CanvasFilm } from "./canvas2d";
 import { applyFrame, cameraAt, SHOTS, TOTAL_DURATION, VOICE_TRACKS, shotAt } from "./timeline";
 import { buildWorld } from "./world";
+
+export type RenderMode = "webgl" | "canvas2d";
 
 export type Snapshot = {
   time: number;
@@ -26,6 +35,8 @@ export type Snapshot = {
   recording: boolean;
   fps: number;
   gl: string;
+  mode: RenderMode;
+  note: string | null;
   error: string | null;
 };
 
@@ -33,11 +44,13 @@ export class FilmPlayer {
   readonly world: ReturnType<typeof buildWorld>;
   readonly audio = new FilmAudio();
 
-  private canvas: HTMLCanvasElement;
   private host: HTMLElement;
-  private renderer: THREE.WebGLRenderer;
-  private composer: EffectComposer;
-  private camera: THREE.PerspectiveCamera;
+  private canvas!: HTMLCanvasElement;
+  private mode: RenderMode = "webgl";
+  private renderer: THREE.WebGLRenderer | null = null;
+  private composer: EffectComposer | null = null;
+  private two: CanvasFilm | null = null;
+  private camera = new THREE.PerspectiveCamera(42, 9 / 16, 0.05, 70);
   private clock = new THREE.Clock();
   private observer: ResizeObserver | null = null;
   private raf = 0;
@@ -52,83 +65,180 @@ export class FilmPlayer {
   private chunks: BlobPart[] = [];
   private recording = false;
   private errorMessage: string | null = null;
+  private note: string | null = null;
   private audioStarting = false;
   private frames = 0;
   private fps = 0;
   private fpsAt = 0;
   private glLabel = "WebGL";
 
-  constructor(host: HTMLElement, private onSnapshot: (snapshot: Snapshot) => void) {
+  constructor(
+    host: HTMLElement,
+    private onSnapshot: (snapshot: Snapshot) => void,
+    options: { force2D?: boolean } = {},
+  ) {
     this.host = host;
 
     /* The canvas belongs to the player, not to React. A remount (React strict
        mode does one on every load in development) must get a brand new canvas:
        a WebGL context that has been disposed cannot be handed out again, and
        reusing the element would leave the film permanently black. */
-    const canvas = document.createElement("canvas");
-    canvas.className = "vd-canvas";
-    canvas.setAttribute("aria-label", "Curta 3D Mundo Vendado");
-    host.append(canvas);
-    this.canvas = canvas;
     this.world = buildWorld();
+    this.canvas = this.spawnCanvas();
 
-    this.renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: true,
-      alpha: false,
-      powerPreference: "high-performance",
-    });
-    this.renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio || 1));
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.35;
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-
-    const context = this.renderer.getContext();
-    const debugInfo = context.getExtension("WEBGL_debug_renderer_info");
-    const gpu = debugInfo ? String(context.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) ?? "") : "";
-    this.glLabel = `${this.renderer.capabilities.isWebGL2 ? "WebGL2" : "WebGL"}${gpu ? ` · ${gpu}` : ""}`;
-    canvas.addEventListener("webglcontextlost", this.handleContextLost, false);
-
-    this.camera = new THREE.PerspectiveCamera(42, 9 / 16, 0.05, 70);
-
-    const size = this.measure();
-    this.renderer.setSize(size.width, size.height, false);
-    this.composer = new EffectComposer(this.renderer);
-    this.composer.setSize(size.width, size.height);
-    this.composer.addPass(new RenderPass(this.world.scene, this.camera));
-    const bloom = new UnrealBloomPass(new THREE.Vector2(size.width, size.height), 0.62, 0.6, 0.58);
-    this.composer.addPass(bloom);
-    this.composer.addPass(new OutputPass());
+    const renderer = options.force2D
+      ? null
+      : this.createRenderer(this.canvas, { antialias: true, powerPreference: "high-performance" });
+    if (options.force2D) {
+      this.startFallback("Modo 2D pedido no link.");
+    } else if (renderer) {
+      this.adopt(renderer);
+    } else {
+      this.canvas.remove();
+      this.canvas = this.spawnCanvas();
+      const retry = this.createRenderer(this.canvas, { antialias: false, powerPreference: "default" });
+      if (retry) this.adopt(retry);
+      else this.startFallback("WebGL indisponível neste navegador.");
+    }
 
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(host);
 
-    this.render(0, 0);
+    try {
+      this.resize();
+      this.render(0, 0);
+    } catch (error) {
+      if (this.mode === "webgl") {
+        this.startFallback(`Falha ao desenhar em WebGL: ${this.describe(error)}`);
+        this.resize();
+        this.render(0, 0);
+      } else {
+        throw error;
+      }
+    }
+
     this.emit(true);
     this.raf = requestAnimationFrame(this.tick);
+  }
+
+  private describe(error: unknown) {
+    return error instanceof Error ? error.message : String(error);
+  }
+
+  private spawnCanvas() {
+    const canvas = document.createElement("canvas");
+    canvas.className = "vd-canvas";
+    canvas.setAttribute("aria-label", "Curta 3D Mundo Vendado");
+    this.host.append(canvas);
+    return canvas;
+  }
+
+  private createRenderer(
+    canvas: HTMLCanvasElement,
+    options: { antialias: boolean; powerPreference: WebGLPowerPreference },
+  ) {
+    try {
+      return new THREE.WebGLRenderer({ canvas, alpha: false, ...options });
+    } catch {
+      return null;
+    }
+  }
+
+  private adopt(renderer: THREE.WebGLRenderer) {
+    this.renderer = renderer;
+    this.mode = "webgl";
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.35;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    try {
+      const context = renderer.getContext();
+      const info = context.getExtension("WEBGL_debug_renderer_info");
+      const gpu = info ? String(context.getParameter(info.UNMASKED_RENDERER_WEBGL) ?? "") : "";
+      this.glLabel = `${renderer.capabilities.isWebGL2 ? "WebGL2" : "WebGL"}${gpu ? ` · ${gpu}` : ""}`;
+    } catch {
+      this.glLabel = "WebGL";
+    }
+
+    this.canvas.addEventListener("webglcontextlost", this.handleContextLost, false);
+
+    // Post-processing is optional polish: if the driver refuses float targets,
+    // the film still renders straight through the renderer.
+    try {
+      const size = this.measure();
+      const composer = new EffectComposer(renderer);
+      composer.setSize(size.width, size.height);
+      composer.addPass(new RenderPass(this.world.scene, this.camera));
+      composer.addPass(new UnrealBloomPass(new THREE.Vector2(size.width, size.height), 0.62, 0.6, 0.58));
+      composer.addPass(new OutputPass());
+      this.composer = composer;
+    } catch {
+      this.composer = null;
+    }
+  }
+
+  /** Swap to the software renderer, keeping time, audio and recording intact. */
+  private startFallback(reason: string) {
+    this.canvas.removeEventListener("webglcontextlost", this.handleContextLost);
+    this.composer = null;
+    if (this.renderer) {
+      this.renderer.dispose();
+      this.renderer = null;
+    }
+    if (!this.canvas.isConnected) {
+      /* Caller already replaced the canvas. */
+    } else {
+      this.canvas.remove();
+      this.canvas = this.spawnCanvas();
+    }
+
+    const ctx = this.canvas.getContext("2d", { alpha: false });
+    if (!ctx) {
+      this.errorMessage = "Este navegador não abriu nem WebGL nem Canvas 2D — não há como desenhar o filme.";
+      this.emit(true);
+      return;
+    }
+    this.mode = "canvas2d";
+    this.two = new CanvasFilm(ctx, this.world);
+    this.glLabel = "Canvas 2D";
+    this.note = `${reason} Esta é a versão sem WebGL: mesma montagem, mesmo som, pintada em Canvas 2D.`;
+    this.errorMessage = null;
+    this.resize();
+    this.render(this.time, this.time);
+    this.emit(true);
   }
 
   private measure() {
     const rect = this.host.getBoundingClientRect();
     return {
-      width: Math.max(1, Math.round(rect?.width || 360)),
-      height: Math.max(1, Math.round(rect?.height || 640)),
+      width: Math.max(1, Math.round(rect.width || 360)),
+      height: Math.max(1, Math.round(rect.height || 640)),
     };
+  }
+
+  private pixelRatio() {
+    return Math.min(2, window.devicePixelRatio || 1);
   }
 
   private resize() {
     const { width, height } = this.measure();
-    this.renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio || 1));
-    this.renderer.setSize(width, height, false);
-    this.composer.setSize(width, height);
-    this.camera.aspect = width / height;
-    this.camera.updateProjectionMatrix();
+    if (this.mode === "webgl" && this.renderer) {
+      this.renderer.setPixelRatio(Math.min(1.75, this.pixelRatio()));
+      this.renderer.setSize(width, height, false);
+      this.composer?.setSize(width, height);
+      this.camera.aspect = width / height;
+      this.camera.updateProjectionMatrix();
+    } else {
+      const ratio = this.pixelRatio();
+      this.canvas.width = Math.max(1, Math.round(width * ratio));
+      this.canvas.height = Math.max(1, Math.round(height * ratio));
+    }
     this.dirty = true;
   }
 
-  /** Opens the audio graph; must be called from a user gesture. */
+  /** Opens the audio graph; never blocks the picture. */
   private async ensureAudio() {
     if (this.audio.ready || this.audioStarting) return;
     this.audioStarting = true;
@@ -138,7 +248,7 @@ export class FilmPlayer {
         new Promise((_, reject) => setTimeout(() => reject(new Error("audio timeout")), 8000)),
       ]);
     } catch {
-      /* Silence is allowed. The film still plays; the transport says so. */
+      /* Silence is allowed: the film plays, the transport says so. */
     } finally {
       this.audioStarting = false;
       this.ready = this.audio.ready;
@@ -146,45 +256,41 @@ export class FilmPlayer {
     }
   }
 
-  private mixState(shotId: string, local: number, tv: number, radio: number, water: number, birds: number): MixState {
-    return {
+  private updateMix(shotId: string, local: number, time: number, prev: number) {
+    if (!this.audio.ready) return;
+    const w = this.world;
+    const birdsAlive = w.kitchen.birds.some((bird) => bird.visible) ? 1 : 0;
+    const mix: MixState = {
       shotId,
       local,
-      tv,
-      radio,
-      water,
-      birds,
+      tv: w.tv.screenMat.emissiveIntensity,
+      radio: w.radio.light.intensity,
+      water: w.kitchen.water.visible ? 1 : 0,
+      birds: birdsAlive,
       wind: 1,
       muted: false,
     };
+    this.audio.update(mix, time, prev);
   }
 
   private render(time: number, prev: number) {
     const info = applyFrame(this.world, time);
     const cam = cameraAt(time);
-    this.camera.position.copy(cam.position);
-    this.camera.fov = cam.fov;
-    this.camera.lookAt(cam.target);
-    this.camera.updateProjectionMatrix();
 
-    if (this.playing && this.audio.ready) {
-      const w = this.world;
-      const birdsAlive = w.kitchen.birds.some((bird) => bird.visible) ? 1 : 0;
-      this.audio.update(
-        this.mixState(
-          info.shot.id,
-          info.local,
-          w.tv.screenMat.emissiveIntensity,
-          w.radio.light.intensity,
-          w.kitchen.water.visible ? 1 : 0,
-          birdsAlive,
-        ),
-        time,
-        prev,
-      );
+    if (this.mode === "webgl" && this.renderer) {
+      this.camera.position.copy(cam.position);
+      this.camera.fov = cam.fov;
+      this.camera.lookAt(cam.target);
+      this.camera.updateProjectionMatrix();
+      if (this.playing) this.updateMix(info.shot.id, info.local, time, prev);
+      if (this.composer) this.composer.render();
+      else this.renderer.render(this.world.scene, this.camera);
+    } else if (this.two) {
+      const { width, height } = this.measure();
+      this.two.render(this.world, cam, info.shot.id, time, width, height, this.pixelRatio());
+      if (this.playing) this.updateMix(info.shot.id, info.local, time, prev);
     }
 
-    this.composer.render();
     this.dirty = false;
   }
 
@@ -206,6 +312,8 @@ export class FilmPlayer {
       recording: this.recording,
       fps: this.fps,
       gl: this.glLabel,
+      mode: this.mode,
+      note: this.note,
       error: this.errorMessage,
     });
   }
@@ -215,10 +323,8 @@ export class FilmPlayer {
     try {
       this.frame();
     } catch (error) {
-      /* A throw inside the loop would otherwise stop scheduling frames and
-         freeze the picture with no explanation. Surface it instead. */
       this.playing = false;
-      this.errorMessage = `Falha ao desenhar o quadro: ${error instanceof Error ? error.message : String(error)}`;
+      this.errorMessage = `Falha ao desenhar o quadro: ${this.describe(error)}`;
       this.emit(true);
     }
     this.raf = requestAnimationFrame(this.tick);
@@ -304,7 +410,7 @@ export class FilmPlayer {
 
   async startRecording() {
     if (this.recording || !this.canRecord()) return false;
-    await this.ensureAudio();
+    void this.ensureAudio();
     const video = this.canvas.captureStream(30);
     const audioStream = this.audio.stream;
     const tracks: MediaStreamTrack[] = [...video.getVideoTracks()];
@@ -349,10 +455,8 @@ export class FilmPlayer {
   private handleContextLost = (event: Event) => {
     event.preventDefault();
     this.playing = false;
-    this.errorMessage =
-      "A GPU perdeu o contexto WebGL (driver ou memória de vídeo). Recarregue a página para retomar o filme.";
     this.audio.suspend();
-    this.emit(true);
+    this.startFallback("A GPU perdeu o contexto WebGL.");
   };
 
   dispose() {
@@ -361,16 +465,19 @@ export class FilmPlayer {
     this.canvas.removeEventListener("webglcontextlost", this.handleContextLost);
     this.observer?.disconnect();
     this.audio.dispose();
-    this.canvas.remove();
-    this.composer.dispose();
-    this.renderer.forceContextLoss();
-    this.renderer.dispose();
+    this.composer?.dispose();
+    if (this.renderer) {
+      this.renderer.forceContextLoss();
+      this.renderer.dispose();
+      this.renderer = null;
+    }
     this.world.scene.traverse((object) => {
       const mesh = object as THREE.Mesh;
       mesh.geometry?.dispose?.();
       const material = mesh.material;
-      if (Array.isArray(material)) material.forEach((m) => m.dispose());
+      if (Array.isArray(material)) material.forEach((entry) => entry.dispose());
       else material?.dispose?.();
     });
+    this.canvas.remove();
   }
 }

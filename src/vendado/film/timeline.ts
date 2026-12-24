@@ -403,9 +403,9 @@ const water: Shot = {
   camera: (t) => {
     const k = ease(clamp01(t / 9));
     return cam(
-      [mix(-2.12, -1.98, k), mix(1.32, 1.26, k), mix(12.74, 12.66, k)],
-      [-0.4, 1.02, 12.86],
-      mix(46, 42, k),
+      [mix(-2.3, -2.18, k), mix(1.32, 1.27, k), mix(12.15, 12.08, k)],
+      [-0.62, 1.16, 12.72],
+      mix(60, 55, k),
       0.01,
       6.1,
       t,
@@ -590,9 +590,9 @@ const silence: Shot = {
     const lt = t - T_DOOR_CUT;
     const k = ease(clamp01(lt / (11 - T_DOOR_CUT)));
     return cam(
-      [mix(0.02, 0.12, k), mix(1.3, 1.36, k), mix(5.62, 5.3, k)],
-      [1.02, 1.16, 6.6],
-      mix(40, 35, k),
+      [mix(0.0, 0.06, k), mix(1.34, 1.38, k), mix(5.05, 4.92, k)],
+      [0.98, 1.14, 6.62],
+      mix(46, 42, k),
       0.009,
       13.9,
       t,
@@ -667,9 +667,9 @@ const silence: Shot = {
     world.door.group.position.x = 1.02 + shake * 0.12;
 
     const waiting = pose({
-      x: 0.58,
+      x: 0.62,
       y: 0,
-      z: 6.52,
+      z: 6.28,
       yaw: Math.PI / 2 - 0.12,
       spineX: 0.02,
       headX: -0.06,
@@ -722,9 +722,9 @@ const end: Shot = {
     world.door.panel.rotation.y = 0;
 
     const waiting = pose({
-      x: 0.58,
+      x: 0.62,
       y: 0,
-      z: 6.52,
+      z: 6.28,
       yaw: Math.PI / 2 - 0.12,
       spineX: 0.01,
       headX: 0.02,

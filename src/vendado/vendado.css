@@ -469,6 +469,22 @@
   animation: vd-pulse 1.1s ease-in-out infinite;
 }
 
+.vd-compat {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  margin: 0;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: rgba(8, 8, 10, 0.72);
+  border: 1px solid var(--vd-line);
+  font-family: var(--vd-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(236, 231, 222, 0.55);
+}
+
 .vd-failure {
   position: absolute;
   left: 20px;
@@ -774,6 +790,12 @@
   font-size: 9.5px;
   letter-spacing: 0.1em;
   color: rgba(236, 231, 222, 0.34);
+}
+
+.vd-side__hint a {
+  color: rgba(224, 164, 92, 0.85);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(224, 164, 92, 0.35);
 }
 
 .vd kbd {
