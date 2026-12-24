@@ -24,6 +24,8 @@ export type Snapshot = {
   steps: number;
   ended: boolean;
   recording: boolean;
+  fps: number;
+  gl: string;
   error: string | null;
 };
 
@@ -32,6 +34,7 @@ export class FilmPlayer {
   readonly audio = new FilmAudio();
 
   private canvas: HTMLCanvasElement;
+  private host: HTMLElement;
   private renderer: THREE.WebGLRenderer;
   private composer: EffectComposer;
   private camera: THREE.PerspectiveCamera;
@@ -48,8 +51,24 @@ export class FilmPlayer {
   private recorder: MediaRecorder | null = null;
   private chunks: BlobPart[] = [];
   private recording = false;
+  private errorMessage: string | null = null;
+  private audioStarting = false;
+  private frames = 0;
+  private fps = 0;
+  private fpsAt = 0;
+  private glLabel = "WebGL";
 
-  constructor(canvas: HTMLCanvasElement, private onSnapshot: (snapshot: Snapshot) => void) {
+  constructor(host: HTMLElement, private onSnapshot: (snapshot: Snapshot) => void) {
+    this.host = host;
+
+    /* The canvas belongs to the player, not to React. A remount (React strict
+       mode does one on every load in development) must get a brand new canvas:
+       a WebGL context that has been disposed cannot be handed out again, and
+       reusing the element would leave the film permanently black. */
+    const canvas = document.createElement("canvas");
+    canvas.className = "vd-canvas";
+    canvas.setAttribute("aria-label", "Curta 3D Mundo Vendado");
+    host.append(canvas);
     this.canvas = canvas;
     this.world = buildWorld();
 
@@ -66,6 +85,12 @@ export class FilmPlayer {
     this.renderer.toneMappingExposure = 1.35;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
+    const context = this.renderer.getContext();
+    const debugInfo = context.getExtension("WEBGL_debug_renderer_info");
+    const gpu = debugInfo ? String(context.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) ?? "") : "";
+    this.glLabel = `${this.renderer.capabilities.isWebGL2 ? "WebGL2" : "WebGL"}${gpu ? ` · ${gpu}` : ""}`;
+    canvas.addEventListener("webglcontextlost", this.handleContextLost, false);
+
     this.camera = new THREE.PerspectiveCamera(42, 9 / 16, 0.05, 70);
 
     const size = this.measure();
@@ -78,7 +103,7 @@ export class FilmPlayer {
     this.composer.addPass(new OutputPass());
 
     this.observer = new ResizeObserver(() => this.resize());
-    if (canvas.parentElement) this.observer.observe(canvas.parentElement);
+    this.observer.observe(host);
 
     this.render(0, 0);
     this.emit(true);
@@ -86,8 +111,7 @@ export class FilmPlayer {
   }
 
   private measure() {
-    const parent = this.canvas.parentElement;
-    const rect = parent?.getBoundingClientRect();
+    const rect = this.host.getBoundingClientRect();
     return {
       width: Math.max(1, Math.round(rect?.width || 360)),
       height: Math.max(1, Math.round(rect?.height || 640)),
@@ -106,14 +130,20 @@ export class FilmPlayer {
 
   /** Opens the audio graph; must be called from a user gesture. */
   private async ensureAudio() {
-    if (this.audio.ready) return;
+    if (this.audio.ready || this.audioStarting) return;
+    this.audioStarting = true;
     try {
-      await this.audio.start(VOICE_TRACKS.map((track) => ({ src: track.src, start: track.start })));
-      this.ready = true;
+      await Promise.race([
+        this.audio.start(VOICE_TRACKS.map((track) => ({ src: track.src, start: track.start }))),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("audio timeout")), 8000)),
+      ]);
     } catch {
-      this.ready = false;
+      /* Silence is allowed. The film still plays; the transport says so. */
+    } finally {
+      this.audioStarting = false;
+      this.ready = this.audio.ready;
+      this.emit(true);
     }
-    this.emit(true);
   }
 
   private mixState(shotId: string, local: number, tv: number, radio: number, water: number, birds: number): MixState {
@@ -137,7 +167,7 @@ export class FilmPlayer {
     this.camera.lookAt(cam.target);
     this.camera.updateProjectionMatrix();
 
-    if (this.playing && this.ready) {
+    if (this.playing && this.audio.ready) {
       const w = this.world;
       const birdsAlive = w.kitchen.birds.some((bird) => bird.visible) ? 1 : 0;
       this.audio.update(
@@ -174,12 +204,27 @@ export class FilmPlayer {
       steps: this.world.hud.steps,
       ended: this.ended,
       recording: this.recording,
-      error: null,
+      fps: this.fps,
+      gl: this.glLabel,
+      error: this.errorMessage,
     });
   }
 
   private tick = () => {
     if (this.disposed) return;
+    try {
+      this.frame();
+    } catch (error) {
+      /* A throw inside the loop would otherwise stop scheduling frames and
+         freeze the picture with no explanation. Surface it instead. */
+      this.playing = false;
+      this.errorMessage = `Falha ao desenhar o quadro: ${error instanceof Error ? error.message : String(error)}`;
+      this.emit(true);
+    }
+    this.raf = requestAnimationFrame(this.tick);
+  };
+
+  private frame() {
     const dt = Math.min(0.06, this.clock.getDelta());
     if (this.playing) {
       const prev = this.time;
@@ -193,20 +238,29 @@ export class FilmPlayer {
     } else if (this.dirty) {
       this.render(this.time, this.time);
     }
-    this.raf = requestAnimationFrame(this.tick);
-  };
+
+    this.frames += 1;
+    const now = performance.now();
+    if (now - this.fpsAt > 500) {
+      this.fps = Math.round((this.frames * 1000) / (now - this.fpsAt));
+      this.frames = 0;
+      this.fpsAt = now;
+    }
+  }
 
   async play() {
-    await this.ensureAudio();
     if (this.ended || this.time >= TOTAL_DURATION - 0.05) {
       this.time = 0;
       this.ended = false;
       this.audio.silence();
     }
+    /* Picture first. Loading nine narration takes must never be able to hold
+       the film at frame zero; the mix joins as soon as it is decoded. */
     this.playing = true;
     this.clock.getDelta();
     this.audio.setMuted(false);
     this.emit(true);
+    void this.ensureAudio();
   }
 
   pause() {
@@ -292,11 +346,22 @@ export class FilmPlayer {
     return this.recording;
   }
 
+  private handleContextLost = (event: Event) => {
+    event.preventDefault();
+    this.playing = false;
+    this.errorMessage =
+      "A GPU perdeu o contexto WebGL (driver ou memória de vídeo). Recarregue a página para retomar o filme.";
+    this.audio.suspend();
+    this.emit(true);
+  };
+
   dispose() {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
+    this.canvas.removeEventListener("webglcontextlost", this.handleContextLost);
     this.observer?.disconnect();
     this.audio.dispose();
+    this.canvas.remove();
     this.composer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.dispose();

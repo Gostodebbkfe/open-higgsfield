@@ -16,6 +16,8 @@ const INITIAL: Snapshot = {
   steps: 0,
   ended: false,
   recording: false,
+  fps: 0,
+  gl: "WebGL",
   error: null,
 };
 
@@ -124,7 +126,7 @@ function Overlays({ time, captions }: { time: number; captions: boolean }) {
 }
 
 export function VendadoFilm() {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const hostRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<FilmPlayer | null>(null);
   const startedRef = useRef(false);
   const [snapshot, setSnapshot] = useState<Snapshot>(INITIAL);
@@ -136,11 +138,11 @@ export function VendadoFilm() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    const host = hostRef.current;
+    if (!host) return;
     let player: FilmPlayer | null = null;
     try {
-      player = new FilmPlayer(canvas, setSnapshot);
+      player = new FilmPlayer(host, setSnapshot);
     } catch {
       setFailure(
         "Seu navegador não conseguiu abrir o WebGL, que é o que desenha o filme. Tente Chrome, Edge, Firefox ou Safari atualizados.",
@@ -261,7 +263,7 @@ export function VendadoFilm() {
       <div className="vd-body">
         <section className="vd-stagewrap">
           <div className="vd-stage">
-            <canvas ref={canvasRef} className="vd-canvas" aria-label="Curta 3D Mundo Vendado" />
+            <div ref={hostRef} className="vd-canvas-host" />
 
             <div className="vd-grade" aria-hidden="true" />
             <div className="vd-vignette" aria-hidden="true" />
@@ -288,7 +290,9 @@ export function VendadoFilm() {
               </div>
             ) : null}
 
-            {failure ? <p className="vd-failure">{failure}</p> : null}
+            {failure || snapshot.error ? (
+              <p className="vd-failure">{failure ?? snapshot.error}</p>
+            ) : null}
           </div>
 
           <div className="vd-transport">
@@ -346,7 +350,7 @@ export function VendadoFilm() {
               aria-pressed={!muted}
               aria-label={muted ? "Ativar som" : "Silenciar"}
             >
-              {muted ? "som off" : "som on"}
+              {muted ? "som off" : snapshot.ready ? "som on" : "som…"}
             </button>
             <button
               type="button"
@@ -387,6 +391,10 @@ export function VendadoFilm() {
             <p>
               Nove planos, uma câmera e nenhum arquivo de vídeo: o cenário, o personagem e a luz são
               construídos em Three.js a cada quadro. A trilha é ruído e oscilador em WebAudio.
+            </p>
+            <p className="vd-side__status" aria-live="polite">
+              <span data-on={snapshot.playing || undefined} />
+              {snapshot.gl} · {snapshot.fps || "—"} fps · som {snapshot.ready ? "pronto" : "carregando"}
             </p>
             <p className="vd-side__hint">
               <kbd>espaço</kbd> play/pause · <kbd>←</kbd> <kbd>→</kbd> 5s

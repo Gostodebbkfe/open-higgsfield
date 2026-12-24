@@ -108,6 +108,11 @@
   isolation: isolate;
 }
 
+.vd-canvas-host {
+  position: absolute;
+  inset: 0;
+}
+
 .vd-canvas {
   position: absolute;
   inset: 0;
@@ -739,6 +744,29 @@
 
 .vd-side__note p {
   margin: 0 0 10px;
+}
+
+.vd-side__status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 10px;
+  font-family: var(--vd-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  color: rgba(236, 231, 222, 0.42);
+}
+
+.vd-side__status span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(236, 231, 222, 0.25);
+}
+
+.vd-side__status span[data-on] {
+  background: var(--vd-amber);
+  box-shadow: 0 0 8px rgba(224, 164, 92, 0.8);
 }
 
 .vd-side__hint {
