@@ -71,6 +71,7 @@ export class FilmPlayer {
   private fps = 0;
   private fpsAt = 0;
   private glLabel = "WebGL";
+  private exposure = 1.35;
 
   constructor(
     host: HTMLElement,
@@ -107,6 +108,12 @@ export class FilmPlayer {
     try {
       this.resize();
       this.render(0, 0);
+      if (this.mode === "webgl" && this.renderer) {
+        const render = this.renderer.info.render;
+        if (render.calls === 0 && render.triangles === 0) {
+          this.startFallback("O WebGL abriu mas não desenhou nada.");
+        }
+      }
     } catch (error) {
       if (this.mode === "webgl") {
         this.startFallback(`Falha ao desenhar em WebGL: ${this.describe(error)}`);
@@ -150,7 +157,7 @@ export class FilmPlayer {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.35;
+    renderer.toneMappingExposure = this.exposure;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     try {
@@ -287,6 +294,7 @@ export class FilmPlayer {
       else this.renderer.render(this.world.scene, this.camera);
     } else if (this.two) {
       const { width, height } = this.measure();
+      this.two.exposure = this.exposure;
       this.two.render(this.world, cam, info.shot.id, time, width, height, this.pixelRatio());
       if (this.playing) this.updateMix(info.shot.id, info.local, time, prev);
     }
@@ -402,6 +410,13 @@ export class FilmPlayer {
 
   setMuted(muted: boolean) {
     this.audio.setMuted(muted);
+  }
+
+  /** Brightness trim: display gamma varies wildly across machines. */
+  setExposure(value: number) {
+    this.exposure = Math.max(0.5, Math.min(2.6, value));
+    if (this.renderer) this.renderer.toneMappingExposure = this.exposure;
+    this.dirty = true;
   }
 
   canRecord() {

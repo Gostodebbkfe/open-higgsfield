@@ -86,6 +86,8 @@ export class CanvasFilm {
   private staticCanvas: HTMLCanvasElement | null = null;
   private staticImage: ImageData | null = null;
   private grain: HTMLCanvasElement | null = null;
+  /** Brightness trim, shared with the WebGL exposure control. */
+  exposure = 1;
 
   constructor(ctx: CanvasRenderingContext2D, world: World) {
     this.ctx = ctx;
@@ -174,7 +176,10 @@ export class CanvasFilm {
           i & 4 ? bounds.max.z : bounds.min.z,
         );
         this.corner.applyMatrix4(mesh.matrixWorld);
-        const depth = -this.corner.clone().applyMatrix4(this.view).z;
+        const e = this.view.elements;
+        const depth = -(
+          e[2] * this.corner.x + e[6] * this.corner.y + e[10] * this.corner.z + e[14]
+        );
         minDepth = Math.min(minDepth, depth);
         maxDepth = Math.max(maxDepth, depth);
         if (depth <= 0.08) continue;
@@ -205,7 +210,7 @@ export class CanvasFilm {
       const base = standard.color ?? new THREE.Color(0x808080);
       const emissive = standard.emissive ?? new THREE.Color(0x000000);
       const emissivePower = (standard.emissiveIntensity ?? 1) * (emissive.getHex() === 0 ? 0 : 1);
-      const light = 0.16 + grade.light * (0.22 + falloff * 0.9);
+      const light = (0.16 + grade.light * (0.22 + falloff * 0.9)) * this.exposure;
       const tint = grade.tint;
 
       const r = base.r * 255 * light * tint[0] + emissive.r * 255 * emissivePower * 3.2;

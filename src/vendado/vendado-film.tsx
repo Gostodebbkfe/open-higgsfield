@@ -138,6 +138,7 @@ export function VendadoFilm() {
   const [failure, setFailure] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [exposure, setExposure] = useState(1.35);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -395,6 +396,24 @@ export function VendadoFilm() {
               </li>
             ))}
           </ol>
+
+          <div className="vd-bright">
+            <label htmlFor="vd-bright">brilho</label>
+            <input
+              id="vd-bright"
+              type="range"
+              min={0.6}
+              max={2.4}
+              step={0.05}
+              value={exposure}
+              onChange={(event) => {
+                const value = Number(event.target.value);
+                setExposure(value);
+                playerRef.current?.setExposure(value);
+              }}
+            />
+            <span>{exposure.toFixed(2)}×</span>
+          </div>
 
           <div className="vd-side__note">
             <p>

@@ -750,6 +750,37 @@
   white-space: nowrap;
 }
 
+.vd-bright {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--vd-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.vd-bright label,
+.vd-bright span {
+  font-family: var(--vd-mono);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(236, 231, 222, 0.45);
+}
+
+.vd-bright span {
+  min-width: 40px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.vd-bright input {
+  flex: 1 1 auto;
+  accent-color: var(--vd-amber);
+  height: 14px;
+}
+
 .vd-side__note {
   border-top: 1px solid var(--vd-line);
   padding-top: 14px;
