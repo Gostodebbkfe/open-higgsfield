@@ -15,36 +15,49 @@ const counts = { path: 0, fill: 0, image: 0 };
 
 function makeContext() {
   const gradient = { addColorStop() {} };
-  const context = {
+  const base: Record<string, unknown> = {
     globalAlpha: 1,
     fillStyle: "#000",
-    setTransform() {},
-    fillRect() {},
+    strokeStyle: "#000",
+    font: "10px sans-serif",
+    textAlign: "left",
+    textBaseline: "alphabetic",
     createLinearGradient: () => gradient,
     createRadialGradient: () => gradient,
-    beginPath() {
-      counts.path += 1;
-    },
-    moveTo() {},
-    lineTo() {},
-    closePath() {},
-    fill() {
-      counts.fill += 1;
-    },
-    clip() {},
-    save() {},
-    restore() {},
-    drawImage() {
-      counts.image += 1;
-    },
-    putImageData() {},
     createImageData: (width: number, height: number) => ({
       data: new Uint8ClampedArray(width * height * 4),
       width,
       height,
     }),
+    getImageData: (_x: number, _y: number, width: number, height: number) => ({
+      data: new Uint8ClampedArray(width * height * 4),
+      width,
+      height,
+    }),
+    measureText: () => ({ width: 12 }),
+    beginPath() {
+      counts.path += 1;
+    },
+    fill() {
+      counts.fill += 1;
+    },
+    drawImage() {
+      counts.image += 1;
+    },
   };
-  return context;
+
+  /* Anything the film calls that the stub does not model is a no-op, so new
+     drawing calls never break this check. */
+  return new Proxy(base, {
+    get(target, property: string) {
+      if (property in target) return target[property];
+      return () => undefined;
+    },
+    set(target, property: string, value) {
+      target[property] = value;
+      return true;
+    },
+  });
 }
 
 const scope = globalThis as unknown as {

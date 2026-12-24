@@ -48,11 +48,11 @@ const SUBJECTS: Record<string, { at: number; point: () => THREE.Vector3; label: 
   passos: [{ at: 5, point: () => world.character.head.getWorldPosition(new THREE.Vector3()), label: "cabeça" }],
   agua: [{ at: 4, point: () => new THREE.Vector3(-0.45, 1.15, 12.94), label: "torneira" }],
   passaros: [
-    { at: 3, point: () => new THREE.Vector3(0, 1.8, 13.4), label: "janela da cozinha" },
+    { at: 3, point: () => new THREE.Vector3(0.92, 1.8, 12.86), label: "gaiola" },
     { at: 7, point: () => world.character.head.getWorldPosition(new THREE.Vector3()), label: "cabeça" },
   ],
   silencio: [
-    { at: 2, point: () => new THREE.Vector3(0, 1.8, 13.4), label: "janela da cozinha" },
+    { at: 2, point: () => new THREE.Vector3(0.92, 1.85, 12.86), label: "gaiola" },
     { at: 8, point: () => new THREE.Vector3(1.0, 1.1, 6.6), label: "porta" },
   ],
   fim: [{ at: 2, point: () => new THREE.Vector3(1.0, 1.1, 6.6), label: "porta" }],
@@ -107,7 +107,7 @@ for (const shot of SHOTS) {
 }
 
 /* When the shot says he acts, he must be visible and inside the frame. */
-const ACTOR_SHOTS = ["venda", "passos", "agua", "silencio"];
+const ACTOR_SHOTS = ["venda", "passos", "agua", "passaros", "silencio"];
 for (const shotId of ACTOR_SHOTS) {
   const shot = SHOTS.find((entry) => entry.id === shotId);
   const start = shotStarts.get(shotId);
@@ -115,8 +115,10 @@ for (const shotId of ACTOR_SHOTS) {
   applyFrame(world, start + shot.duration * 0.6);
   world.scene.updateMatrixWorld(true);
   if (!world.character.root.visible) failures.push(`${shotId}: personagem invisível no plano em que atua`);
+  /* A head that lands within 8% of the edge is a head the audience sees cut in
+     half, which is what "in frame" must actually mean here. */
   const head = project(world.character.head.getWorldPosition(new THREE.Vector3()), cameraAt(start + shot.duration * 0.6));
-  if (!inFrame(head)) failures.push(`${shotId}: personagem fora do quadro (x=${head.x.toFixed(2)} y=${head.y.toFixed(2)})`);
+  if (!inFrame(head, 0.84)) failures.push(`${shotId}: cabeça encostada na borda do quadro (x=${head.x.toFixed(2)} y=${head.y.toFixed(2)})`);
 }
 
 world.scene.updateMatrixWorld(true);

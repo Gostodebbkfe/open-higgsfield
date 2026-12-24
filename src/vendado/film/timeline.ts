@@ -157,11 +157,13 @@ const alert: Shot = {
   ],
   camera: (t) => {
     if (t < T_ALERT_CUT) {
+      /* Portrait, 9:16 — so the camera has to stand back far enough that the
+         whole 16:9 tube fits across the frame. Close-ups crop the warning. */
       const k = ease(clamp01(t / T_ALERT_CUT));
       return cam(
-        [mix(0.05, -0.02, k), mix(0.98, 0.95, k), mix(-1.42, -1.24, k)],
-        [0, 0.95, -2.8],
-        mix(38, 34, k),
+        [mix(0.03, -0.02, k), mix(1.06, 1.01, k), mix(-0.04, -0.34, k)],
+        [0, 0.97, -2.8],
+        38,
         0.006,
         1.1,
         t,
@@ -181,8 +183,16 @@ const alert: Shot = {
     world.lamp.light.intensity = (0.18) * 2.4;
     if (t < T_ALERT_CUT) {
       const flicker = 0.9 + Math.sin(t * 31) * 0.14 + Math.sin(t * 11.3) * 0.1;
-      world.tv.screenMat.emissiveIntensity = 1.55 * flicker;
-      world.tv.light.intensity = (2.6 * flicker) * 2.4;
+      const cutToStatic = t > 4.55;
+      const broadcast = world.tv.broadcast;
+      broadcast.mesh.visible = !cutToStatic;
+      if (!cutToStatic) {
+        const glitch = t < 1.6 ? 1 - ramp(t, 0.9, 1.6) : Math.max(0, Math.sin(t * 7.3) - 0.86) * 4;
+        broadcast.draw?.(t, Math.max(0, glitch));
+      }
+      world.tv.screenMat.emissiveIntensity = cutToStatic ? 1.9 * flicker : 0.3;
+      world.tv.light.color.setHex(cutToStatic ? 0x9cc8ff : 0xff9a72);
+      world.tv.light.intensity = (2.4 * flicker) * 2.4;
       world.radio.light.intensity = (0.15) * 2.4;
       return;
     }
@@ -192,6 +202,10 @@ const alert: Shot = {
     world.tv.light.intensity = (0.6) * 2.4;
     world.radio.light.intensity = (0.1) * 2.4;
     world.dust.material.opacity = 0.35;
+
+    world.lights.rim.position.set(0.6, 2.3, -2.3);
+    world.lights.rim.target.position.set(-2.3, 1.25, -1.2);
+    world.lights.rim.intensity = 1.25;
 
     const lt = t - T_ALERT_CUT;
     const reach = ramp(lt, 0.2, 1.1);
@@ -245,15 +259,18 @@ const blindfold: Shot = {
   camera: (t) => {
     const k = ease(clamp01(t / 9));
     return cam(
-      [mix(0.55, 0.95, k), mix(1.24, 1.1, k), mix(0.55, 0.28, k)],
-      [1.94, 1.0, -0.62],
-      36,
+      [mix(0.06, 0.42, k), mix(1.46, 1.32, k), mix(1.38, 1.16, k)],
+      [2.0, 1.02, -0.57],
+      38,
       0.011,
       2.4,
       t,
     );
   },
   apply: (world, t) => {
+    world.lights.rim.position.set(-2.6, 2.2, 1.1);
+    world.lights.rim.target.position.set(1.9, 1.15, -0.55);
+    world.lights.rim.intensity = 1.15;
     world.tv.screenMat.emissiveIntensity = 0.5;
     world.tv.light.intensity = (0.85) * 2.4;
     world.lamp.light.intensity = (1.15 + Math.sin(t * 13.3) * 0.08) * 2.4;
@@ -307,7 +324,8 @@ const blindfold: Shot = {
 
     const lowering = ramp(t, 2.6, 4.4);
     world.character.root.visible = true;
-    world.character.blindfold.visible = t > 2.5;
+    world.character.blindfold.visible = true;
+    world.character.blindfold.position.y = mix(0.018, 0.082, ramp(t, 1.1, 2.5));
     const breathing = Math.sin(t * 1.6) * 0.006;
     const p = lerpPose(sitting, tied, lowering);
     p.headX += breathing;
@@ -339,15 +357,18 @@ const steps: Shot = {
     const travel = clamp01((t - 0.35) / 7.6);
     const z = 3.7 + (8.55 - 3.7) * ease(travel);
     return cam(
-      [0.2 + Math.sin(t * 0.7) * 0.03, 1.52 + Math.sin(t * 1.1) * 0.01, z - 2.2],
-      [0.0, 1.3, z + 0.7],
-      44,
+      [0.18 + Math.sin(t * 0.7) * 0.03, 1.5 + Math.sin(t * 1.1) * 0.01, z - 3.0],
+      [-0.4, 1.31, z + 0.5],
+      40,
       0.006,
       4.8,
       t,
     );
   },
   apply: (world, t) => {
+    world.lights.rim.position.set(0.5, 2.1, 9.4);
+    world.lights.rim.target.position.set(-0.42, 1.2, 5.4);
+    world.lights.rim.intensity = 1.1;
     world.corridor.light.intensity = (0.42 + Math.sin(t * 41) * 0.05 + Math.sin(t * 3.1) * 0.04) * 4;
     world.corridor.lampMat.emissiveIntensity = 0.35 + Math.sin(t * 41) * 0.04;
     world.tv.light.intensity = (0.12) * 2.4;
@@ -412,6 +433,9 @@ const water: Shot = {
     );
   },
   apply: (world, t) => {
+    world.lights.rim.position.set(0.3, 2.3, 14.4);
+    world.lights.rim.target.position.set(-0.5, 1.2, 12.4);
+    world.lights.rim.intensity = 1.5;
     world.kitchen.light.intensity = 2.2;
     world.tv.screenMat.emissiveIntensity = 0;
     world.tv.light.intensity = (0) * 2.4;
@@ -501,9 +525,9 @@ const birds: Shot = {
     if (t >= 5.2) {
       const k = ease(clamp01((t - 5.2) / 4.3));
       return cam(
-        [mix(-0.18, -0.32, k), mix(1.44, 1.4, k), mix(11.5, 11.62, k)],
-        [-1.35, 1.3, 12.4],
-        34,
+        [mix(-0.5, -0.62, k), mix(1.52, 1.48, k), mix(10.42, 10.3, k)],
+        [-1.3, 1.18, 12.4],
+        38,
         0.008,
         9.3,
         t,
@@ -511,9 +535,9 @@ const birds: Shot = {
     }
     const k = ease(clamp01(t / 5.2));
     return cam(
-      [mix(-0.35, -0.16, k), mix(1.72, 1.68, k), mix(10.9, 11.55, k)],
-      [0.05, 1.78, 13.55],
-      36,
+      [mix(0.3, 0.16, k), mix(1.76, 1.72, k), mix(11.05, 11.62, k)],
+      [0.92, 1.87, 12.86],
+      mix(38, 34, k),
       0.008,
       9.3,
       t,
@@ -530,14 +554,22 @@ const birds: Shot = {
     world.kitchen.moonPatch.material.opacity = 0.12;
     world.dust.material.opacity = 0.34;
 
-    // Birds: small hops and head ticks, spread along the sill.
-    world.kitchen.birds.forEach((bird, i) => {
-      const hop = Math.max(0, Math.sin(t * 1.7 + i * 1.9));
-      bird.position.y = hop * 0.035;
-      bird.rotation.y = Math.sin(t * 0.9 + i * 2.1) * 0.5;
-      bird.rotation.z = Math.sin(t * 3.1 + i) * 0.05;
+    // Two canaries on the perch: small hops, head ticks, tails flicking.
+    world.kitchen.birds.forEach((bird, index) => {
+      const base = world.kitchen.birdBase[index];
+      const hop = Math.max(0, Math.sin(t * 1.9 + index * 2.4));
+      const settle = Math.sin(t * 0.6 + index * 1.3) * 0.01;
+      bird.position.set(base.x + settle, base.y + hop * 0.026, base.z);
+      bird.rotation.set(
+        Math.sin(t * 2.7 + index) * 0.05,
+        base.yaw + Math.sin(t * 0.8 + index * 1.7) * 0.55,
+        Math.sin(t * 3.4 + index) * 0.04,
+      );
       bird.visible = true;
     });
+    world.lights.rim.position.set(1.3, 2.35, 14.3);
+    world.lights.rim.target.position.set(-1.2, 1.25, 12.2);
+    world.lights.rim.intensity = 1.2;
 
     const watching = pose({
       x: -1.35,
@@ -579,9 +611,9 @@ const silence: Shot = {
     if (t < T_DOOR_CUT) {
       const k = ease(clamp01(t / T_DOOR_CUT));
       return cam(
-        [mix(-0.1, -0.05, k), mix(1.66, 1.7, k), mix(11.85, 12.2, k)],
-        [0.05, 1.8, 13.55],
-        mix(36, 41, k),
+        [mix(0.3, 0.13, k), mix(1.75, 1.7, k), mix(11.2, 11.72, k)],
+        [0.9, 1.86, 12.86],
+        mix(36, 32, k),
         0.006,
         11.7,
         t,
@@ -590,9 +622,9 @@ const silence: Shot = {
     const lt = t - T_DOOR_CUT;
     const k = ease(clamp01(lt / (11 - T_DOOR_CUT)));
     return cam(
-      [mix(0.0, 0.06, k), mix(1.34, 1.38, k), mix(5.05, 4.92, k)],
-      [0.98, 1.14, 6.62],
-      mix(46, 42, k),
+      [mix(-0.08, 0.0, k), mix(1.4, 1.36, k), mix(4.32, 4.18, k)],
+      [0.86, 1.14, 6.66],
+      mix(47, 43, k),
       0.009,
       13.9,
       t,
@@ -611,21 +643,17 @@ const silence: Shot = {
       world.corridor.light.intensity = (0.06) * 4;
       world.dust.material.opacity = 0.2;
 
-      world.kitchen.birds.forEach((bird, i) => {
-        if (t > 2.0) {
-          const gone = clamp01((t - 2.0 - i * 0.16) / 1.1);
-          bird.visible = gone < 1;
-          bird.position.y = gone * 1.3;
-          bird.position.x = -0.55 + i * 0.5 - gone * 1.2;
-          bird.position.z = gone * 1.6;
-          bird.rotation.z = -gone * 2.4;
-          bird.rotation.y += gone * 1.5;
-        } else {
-          // Perfect stillness right before they go.
-          bird.position.y = 0;
-          bird.rotation.set(0, 0, 0);
-        }
+      // They do not sing today: no hops, no head ticks, just stillness.
+      world.kitchen.birds.forEach((bird, index) => {
+        const base = world.kitchen.birdBase[index];
+        const startle = Math.max(0, Math.sin(t * 2.4 - 0.3)) * 0.01 * (t > 1.4 ? 1 : 0);
+        bird.position.set(base.x, base.y + startle, base.z);
+        bird.rotation.set(0, base.yaw + Math.sin(t * 0.35 + index * 2) * 0.06, 0);
+        bird.visible = true;
       });
+      world.lights.rim.position.set(1.3, 2.35, 14.3);
+      world.lights.rim.target.position.set(-1.2, 1.25, 12.2);
+      world.lights.rim.intensity = 0.7;
 
       const listening = pose({
         x: -1.35,
@@ -700,9 +728,9 @@ const end: Shot = {
   camera: (t) => {
     const k = ease(clamp01(t / 7));
     return cam(
-      [mix(0.08, -0.35, k), mix(1.36, 1.5, k), mix(5.3, 4.5, k)],
-      [1.04, 1.1, 6.6],
-      mix(34, 40, k),
+      [mix(-0.08, -0.02, k), mix(1.4, 1.45, k), mix(4.3, 3.86, k)],
+      [0.86, 1.16, 6.66],
+      mix(46, 42, k),
       0.006,
       15.2,
       t,

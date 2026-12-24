@@ -25,11 +25,11 @@ const GRADE: Record<string, { light: number; tint: [number, number, number] }> =
   ruido: { light: 0.8, tint: [1, 0.84, 0.66] },
   alerta: { light: 1.1, tint: [0.82, 0.9, 1] },
   venda: { light: 1.05, tint: [1, 0.9, 0.76] },
-  passos: { light: 0.8, tint: [0.74, 0.86, 1] },
-  agua: { light: 0.85, tint: [0.78, 0.92, 1] },
-  passaros: { light: 0.9, tint: [0.7, 0.85, 1] },
-  silencio: { light: 0.55, tint: [0.55, 0.7, 0.95] },
-  fim: { light: 0.4, tint: [0.55, 0.62, 0.8] },
+  passos: { light: 0.95, tint: [0.74, 0.86, 1] },
+  agua: { light: 1.0, tint: [0.78, 0.92, 1] },
+  passaros: { light: 1.05, tint: [0.7, 0.85, 1] },
+  silencio: { light: 0.8, tint: [0.62, 0.76, 1] },
+  fim: { light: 0.5, tint: [0.6, 0.68, 0.86] },
 };
 
 const ROOM: Record<string, [string, string]> = {
@@ -45,6 +45,10 @@ const ROOM: Record<string, [string, string]> = {
 };
 
 const HULL_EPS = 1e-4;
+const NEAR_PLANE = 0.08;
+
+/** Direction towards the film's key light (upper front-left). */
+const KEY_LIGHT = new THREE.Vector3(-0.42, 0.74, 0.53).normalize();
 
 function convexHull(points: ScreenPoint[]) {
   if (points.length < 3) return points;
@@ -81,6 +85,10 @@ export class CanvasFilm {
   private camera = new THREE.PerspectiveCamera(42, 9 / 16, 0.05, 70);
   private view = new THREE.Matrix4();
   private corner = new THREE.Vector3();
+  private eye = new THREE.Vector3();
+  private center = new THREE.Vector3();
+  private viewDir = new THREE.Vector3();
+  private faceNormal = new THREE.Vector3();
   private projected = new THREE.Vector3();
   private shell: Set<THREE.Material>;
   private staticCanvas: HTMLCanvasElement | null = null;
@@ -88,6 +96,8 @@ export class CanvasFilm {
   private grain: HTMLCanvasElement | null = null;
   /** Brightness trim, shared with the WebGL exposure control. */
   exposure = 1;
+  /** How many polygons the last frame painted (handy when debugging framing). */
+  prims = 0;
 
   constructor(ctx: CanvasRenderingContext2D, world: World) {
     this.ctx = ctx;
@@ -154,6 +164,8 @@ export class CanvasFilm {
       if (!mesh.isMesh) return;
       const material = mesh.material as THREE.Material | undefined;
       if (!material || this.shell.has(material)) return;
+      // The broadcast plate is painted straight into the screen silhouette.
+      if (mesh === world.tv.broadcast.mesh) return;
 
       let node: THREE.Object3D | null = mesh;
       while (node) {
@@ -176,14 +188,26 @@ export class CanvasFilm {
           i & 4 ? bounds.max.z : bounds.min.z,
         );
         this.corner.applyMatrix4(mesh.matrixWorld);
-        const e = this.view.elements;
-        const depth = -(
-          e[2] * this.corner.x + e[6] * this.corner.y + e[10] * this.corner.z + e[14]
-        );
+        this.eye.copy(this.corner).applyMatrix4(this.view);
+
+        /* Geometry that runs through the lens (floors, ceilings, the wall behind
+           the camera) would otherwise project mirrored and sort as if it were
+           the nearest thing in frame, painting itself over the whole shot. We
+           slide those corners up to the near plane along their own ray: they
+           keep their direction, stay in the background of the sort, and the
+           props in front of them still own the picture. */
+        let depth = -this.eye.z;
+        if (depth < NEAR_PLANE) {
+          const k = NEAR_PLANE / Math.max(depth, 1e-4);
+          this.eye.x *= k;
+          this.eye.y *= k;
+          this.eye.z = -NEAR_PLANE;
+          depth = NEAR_PLANE;
+        }
+
         minDepth = Math.min(minDepth, depth);
         maxDepth = Math.max(maxDepth, depth);
-        if (depth <= 0.08) continue;
-        this.projected.copy(this.corner).project(this.camera);
+        this.projected.copy(this.eye).applyMatrix4(this.camera.projectionMatrix);
         points.push({
           x: (this.projected.x * 0.5 + 0.5) * width,
           y: (-this.projected.y * 0.5 + 0.5) * height,
@@ -202,7 +226,8 @@ export class CanvasFilm {
         area += a.x * b.y - b.x * a.y;
       }
       area = Math.abs(area) / 2;
-      if (area > width * height * 0.82) return;
+      const isScreen = mesh === world.tv.screen;
+      if (area > width * height * 0.96 && !isScreen) return;
 
       const depth = (minDepth + maxDepth) / 2;
       const falloff = Math.max(0, Math.min(1, 1 - depth / 20));
@@ -210,7 +235,8 @@ export class CanvasFilm {
       const base = standard.color ?? new THREE.Color(0x808080);
       const emissive = standard.emissive ?? new THREE.Color(0x000000);
       const emissivePower = (standard.emissiveIntensity ?? 1) * (emissive.getHex() === 0 ? 0 : 1);
-      const light = (0.16 + grade.light * (0.22 + falloff * 0.9)) * this.exposure;
+      const shade = this.formShade(mesh, bounds);
+      const light = (0.3 + grade.light * (0.22 + falloff * 0.9)) * this.exposure * shade;
       const tint = grade.tint;
 
       const r = base.r * 255 * light * tint[0] + emissive.r * 255 * emissivePower * 3.2;
@@ -218,7 +244,6 @@ export class CanvasFilm {
       const b = base.b * 255 * light * tint[2] + emissive.b * 255 * emissivePower * 3.2;
       const alpha = material.transparent ? Math.max(0.12, standard.opacity ?? 1) : 1;
 
-      const isScreen = mesh === world.tv.screen;
       prims.push({
         points: hull,
         fill: toCss(r, g, b, alpha),
@@ -228,6 +253,7 @@ export class CanvasFilm {
       });
     });
 
+    this.prims = prims.length;
     prims.sort((a, b) => b.depth - a.depth);
 
     for (const prim of prims) {
@@ -238,6 +264,12 @@ export class CanvasFilm {
       ctx.closePath();
 
       if (prim.static) {
+        this.paintGlow(world, prim);
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.moveTo(prim.points[0].x, prim.points[0].y);
+        for (let i = 1; i < prim.points.length; i += 1) ctx.lineTo(prim.points[i].x, prim.points[i].y);
+        ctx.closePath();
         ctx.fillStyle = "#d9e6ff";
         ctx.fill();
         this.paintStatic(world, prim);
@@ -246,6 +278,10 @@ export class CanvasFilm {
 
       ctx.fillStyle = prim.fill;
       ctx.fill();
+      // A hairline edge separates the actor and the props from the darkness.
+      ctx.strokeStyle = "rgba(3, 6, 11, 0.42)";
+      ctx.lineWidth = Math.max(0.6, width / 1500);
+      ctx.stroke();
     }
     ctx.globalAlpha = 1;
 
@@ -277,10 +313,109 @@ export class CanvasFilm {
 
   }
 
-  /** The CRT's noise field, painted inside the screen's silhouette. */
-  private paintStatic(world: World, prim: Prim) {
-    const source = world.tv.staticMap.texture.image as { data: Uint8Array; width: number; height: number } | undefined;
+  /* Cheap form shading for the flat-polygon renderer: pick whichever of the
+     mesh's own axes faces the lens hardest and light that face. Without this
+     every surface of the same material comes out the same value and the actor
+     reads as a cardboard cut-out. */
+  private formShade(mesh: THREE.Mesh, bounds: THREE.Box3) {
+    const world = mesh.matrixWorld.elements;
+    bounds.getCenter(this.center).applyMatrix4(mesh.matrixWorld);
+    this.viewDir.copy(this.camera.position).sub(this.center);
+    if (this.viewDir.lengthSq() < 1e-6) return 0.85;
+    this.viewDir.normalize();
+
+    let best = 0;
+    this.faceNormal.set(0, 1, 0);
+    for (let axis = 0; axis < 3; axis += 1) {
+      const x = world[axis * 4];
+      const y = world[axis * 4 + 1];
+      const z = world[axis * 4 + 2];
+      const length = Math.hypot(x, y, z) || 1;
+      const facing = (x * this.viewDir.x + y * this.viewDir.y + z * this.viewDir.z) / length;
+      if (Math.abs(facing) > Math.abs(best)) {
+        best = facing;
+        this.faceNormal.set(x / length, y / length, z / length).multiplyScalar(facing < 0 ? -1 : 1);
+      }
+    }
+
+    const diffuse = Math.max(0, this.faceNormal.dot(KEY_LIGHT));
+    return 0.52 + 0.48 * diffuse;
+  }
+
+  /* The tube throws light into the room. Without a real light model the
+     fallback would leave the TV floating in a black void, so we fake the spill
+     with an additive halo just outside the screen. */
+  private paintGlow(world: World, prim: Prim) {
     const ctx = this.ctx;
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const point of prim.points) {
+      minX = Math.min(minX, point.x);
+      maxX = Math.max(maxX, point.x);
+      minY = Math.min(minY, point.y);
+      maxY = Math.max(maxY, point.y);
+    }
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    const radius = Math.max(maxX - minX, maxY - minY) * 1.15;
+    if (!Number.isFinite(radius) || radius < 4) return;
+
+    const broadcast = world.tv.broadcast.mesh.visible;
+    const tint = broadcast ? "255, 152, 112" : "168, 204, 255";
+    const strength = Math.min(0.5, 0.1 + world.tv.screenMat.emissiveIntensity * 0.24);
+    const gradient = ctx.createRadialGradient(cx, cy, radius * 0.28, cx, cy, radius);
+    gradient.addColorStop(0, `rgba(${tint}, ${strength.toFixed(3)})`);
+    gradient.addColorStop(0.55, `rgba(${tint}, ${(strength * 0.35).toFixed(3)})`);
+    gradient.addColorStop(1, `rgba(${tint}, 0)`);
+
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = gradient;
+    ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+    ctx.restore();
+  }
+
+  /** The CRT's picture, painted inside the screen's silhouette. */
+  private paintStatic(world: World, prim: Prim) {
+    const ctx = this.ctx;
+
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const point of prim.points) {
+      minX = Math.min(minX, point.x);
+      maxX = Math.max(maxX, point.x);
+      minY = Math.min(minY, point.y);
+      maxY = Math.max(maxY, point.y);
+    }
+    const rect: [number, number, number, number] = [
+      minX,
+      minY,
+      Math.max(1, maxX - minX),
+      Math.max(1, maxY - minY),
+    ];
+
+    // While the emergency bulletin is up, the fallback shows the same plate.
+    const plate = world.tv.broadcast.mesh.material as THREE.MeshBasicMaterial;
+    const picture = plate.map?.image as CanvasImageSource | undefined;
+    if (world.tv.broadcast.mesh.visible && picture) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(prim.points[0].x, prim.points[0].y);
+      for (let i = 1; i < prim.points.length; i += 1) ctx.lineTo(prim.points[i].x, prim.points[i].y);
+      ctx.closePath();
+      ctx.clip();
+      ctx.globalAlpha = 0.95;
+      ctx.drawImage(picture, ...rect);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+      return;
+    }
+
+    const source = world.tv.staticMap.texture.image as { data: Uint8Array; width: number; height: number } | undefined;
     if (!source?.data) return;
     if (!this.staticCanvas) {
       this.staticCanvas = document.createElement("canvas");
@@ -298,17 +433,6 @@ export class CanvasFilm {
     if (target.length === data.length) target.set(data);
     paint.putImageData(this.staticImage, 0, 0);
 
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
-    for (const point of prim.points) {
-      minX = Math.min(minX, point.x);
-      maxX = Math.max(maxX, point.x);
-      minY = Math.min(minY, point.y);
-      maxY = Math.max(maxY, point.y);
-    }
-
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(prim.points[0].x, prim.points[0].y);
@@ -316,7 +440,7 @@ export class CanvasFilm {
     ctx.closePath();
     ctx.clip();
     ctx.globalAlpha = Math.min(1, 0.35 + world.tv.screenMat.emissiveIntensity * 0.5);
-    ctx.drawImage(canvas, minX, minY, Math.max(1, maxX - minX), Math.max(1, maxY - minY));
+    ctx.drawImage(canvas, ...rect);
     ctx.restore();
     ctx.globalAlpha = 1;
   }

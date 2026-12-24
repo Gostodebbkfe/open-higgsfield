@@ -178,7 +178,7 @@ export class FilmPlayer {
       const composer = new EffectComposer(renderer);
       composer.setSize(size.width, size.height);
       composer.addPass(new RenderPass(this.world.scene, this.camera));
-      composer.addPass(new UnrealBloomPass(new THREE.Vector2(size.width, size.height), 0.62, 0.6, 0.58));
+      composer.addPass(new UnrealBloomPass(new THREE.Vector2(size.width, size.height), 0.72, 0.62, 0.52));
       composer.addPass(new OutputPass());
       this.composer = composer;
     } catch {
@@ -283,6 +283,9 @@ export class FilmPlayer {
   private render(time: number, prev: number) {
     const info = applyFrame(this.world, time);
     const cam = cameraAt(time);
+    // A little cool light on the lens axis keeps silhouettes readable.
+    this.world.lights.fill.position.copy(cam.position);
+    this.world.lights.fill.position.y += 0.25;
 
     if (this.mode === "webgl" && this.renderer) {
       this.camera.position.copy(cam.position);

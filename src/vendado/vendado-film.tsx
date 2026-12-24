@@ -53,7 +53,15 @@ function clamp01(value: number) {
   return Math.max(0, Math.min(1, value));
 }
 
-function Overlays({ time, captions }: { time: number; captions: boolean }) {
+function Overlays({
+  time,
+  captions,
+  mode,
+}: {
+  time: number;
+  captions: boolean;
+  mode: "webgl" | "canvas2d";
+}) {
   const { shot, local } = shotAt(time);
   const cue = shot.overlays.find((entry) => local >= entry.from && local < entry.to);
   const fade = (from: number, to: number) => clamp01(Math.min((local - from) / 0.45, (to - local) / 0.6));
@@ -76,7 +84,7 @@ function Overlays({ time, captions }: { time: number; captions: boolean }) {
         </div>
       ) : null}
 
-      {cue && cue.kind === "crt" ? (
+      {cue && cue.kind === "crt" && mode === "canvas2d" ? (
         <div className="vd-crt" style={{ opacity: fade(cue.from, cue.to) }}>
           <span className="vd-crt__kicker">transmissão de emergência</span>
           <strong className="vd-crt__main" data-text={cue.text}>
@@ -273,7 +281,7 @@ export function VendadoFilm() {
             <div className="vd-vignette" aria-hidden="true" />
             <div className="vd-grain" aria-hidden="true" />
 
-            <Overlays time={snapshot.time} captions={captions} />
+            <Overlays time={snapshot.time} captions={captions} mode={snapshot.mode} />
 
             {!started ? (
               <div className="vd-poster">

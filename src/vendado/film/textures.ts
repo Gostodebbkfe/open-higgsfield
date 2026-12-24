@@ -109,6 +109,52 @@ export function skyTexture(): THREE.DataTexture {
   return texture;
 }
 
+/** Woven fabric / denim: fine cross-hatch, used as a bump map. */
+export function weaveTexture(size = 128, strength = 34, spacing = 4): THREE.DataTexture {
+  const data = new Uint8Array(size * size * 4);
+  let seed = 0x51ed270b;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 0xffffffff;
+  };
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const i = (y * size + x) * 4;
+      const warp = Math.sin((x / spacing) * Math.PI * 2) * 0.5 + 0.5;
+      const weft = Math.sin((y / spacing) * Math.PI * 2) * 0.5 + 0.5;
+      const value = 128 + (warp + weft - 1) * strength + (rand() - 0.5) * 16;
+      data[i] = value;
+      data[i + 1] = value;
+      data[i + 2] = value;
+      data[i + 3] = 255;
+    }
+  }
+  return dataTexture(size, size, data);
+}
+
+/** Vertical falloff for the window light shafts (opaque top → clear bottom). */
+export function shaftTexture(steps = 64): THREE.DataTexture {
+  const data = new Uint8Array(4 * steps * 4);
+  for (let y = 0; y < steps; y += 1) {
+    const t = y / (steps - 1);
+    const alpha = Math.pow(1 - t, 1.6);
+    for (let x = 0; x < 4; x += 1) {
+      const i = (y * 4 + x) * 4;
+      data[i] = 210;
+      data[i + 1] = 228;
+      data[i + 2] = 255;
+      data[i + 3] = Math.round(alpha * 255);
+    }
+  }
+  const texture = new THREE.DataTexture(data, 4, steps, THREE.RGBAFormat);
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearFilter;
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 /** Radial falloff sprite for dust, lamp glow and window shaft. */
 export function glowTexture(size = 64): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;

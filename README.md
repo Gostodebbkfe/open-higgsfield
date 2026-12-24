@@ -96,6 +96,11 @@ protagonist, nine shots and a camera that is directed, not recorded.
 - **Sound design is synthesized** in WebAudio: room tone, CRT hiss, radio static,
   birds, running water and the knocks on the door follow the same state that
   drives the picture.
+- **The birds are pets.** Two canaries live in a brass cage by the kitchen
+  window — perched, hopping, singing — and the beat only lands because they stop.
+- **The warning is on the tube.** During the emergency bulletin the CRT shows a
+  canvas-painted card ("CUBRA OS OLHOS") mapped into the scene, so it takes the
+  camera's perspective, the scanlines and the bloom; the room is lit by it.
 - **Two renderers.** WebGL is the full version (bloom, shadows). If the browser
   or the sandbox refuses to hand out a GPU context, the film falls back to a
   Canvas 2D renderer that projects the same set and the same camera as flat,
