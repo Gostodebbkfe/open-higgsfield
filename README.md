@@ -101,6 +101,7 @@ protagonist, nine shots and a camera that is directed, not recorded.
 
 ```bash
 pnpm dev            # then open http://localhost:3000/vendado
+pnpm preview:film   # same film, rooted at "/" on :4000 (for embedded previews)
 pnpm film:check     # headless pass over every frame: NaN, framing, duration, voices
 ```
 
