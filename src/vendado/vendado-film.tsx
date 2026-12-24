@@ -5,6 +5,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FilmPlayer, type Snapshot } from "./film/player";
 import { SHOTS, TOTAL_DURATION, shotAt, stepCount } from "./film/timeline";
 
+/* Bumped by hand whenever the picture changes, so a stale tab is obvious. */
+const FILM_REVISION = "rev 5 · gaiola";
+
+/* Dev only: an open tab keeps its already-built scene graph, because the player
+   builds the world once inside an effect. Accepting the film modules here makes
+   an edit reload the page instead of leaving a stale set on screen. */
+const hot = (import.meta as unknown as { hot?: { accept: (deps: string[], cb: () => void) => void } }).hot;
+if (hot && typeof window !== "undefined") {
+  hot.accept(["./film/world", "./film/timeline", "./film/textures", "./film/player", "./film/canvas2d"], () => {
+    window.location.reload();
+  });
+}
+
 const INITIAL: Snapshot = {
   time: 0,
   duration: TOTAL_DURATION,
@@ -308,7 +321,7 @@ export function VendadoFilm() {
 
             {snapshot.mode === "canvas2d" ? (
               <p className="vd-compat" title={snapshot.note ?? undefined}>
-                modo compatibilidade · sem WebGL
+                modo compatibilidade · sem WebGL · {FILM_REVISION}
               </p>
             ) : null}
           </div>
@@ -430,7 +443,8 @@ export function VendadoFilm() {
             </p>
             <p className="vd-side__status" aria-live="polite">
               <span data-on={snapshot.playing || undefined} />
-              {snapshot.gl} · {snapshot.fps || "—"} fps · som {snapshot.ready ? "pronto" : "carregando"}
+              {snapshot.gl} · {snapshot.fps || "—"} fps · som {snapshot.ready ? "pronto" : "carregando"} ·{" "}
+              {FILM_REVISION}
             </p>
             <p className="vd-side__hint">
               <kbd>espaço</kbd> play/pause · <kbd>←</kbd> <kbd>→</kbd> 5s ·{" "}

@@ -19,7 +19,7 @@ const server = http.createServer((request, response) => {
   const url = request.url ?? "/";
 
   if (url === "/" || url === "") {
-    response.writeHead(302, { Location: "/vendado" });
+    response.writeHead(302, { Location: "/vendado", "cache-control": "no-store" });
     response.end();
     return;
   }
@@ -33,7 +33,12 @@ const server = http.createServer((request, response) => {
       headers: { ...request.headers, host: request.headers.host ?? `${TARGET_HOST}:${TARGET_PORT}` },
     },
     (upstreamResponse) => {
-      response.writeHead(upstreamResponse.statusCode ?? 502, upstreamResponse.headers);
+      /* Nothing in this shim may be cached: the whole point of the preview is
+         that a reload shows the frame you just edited. */
+      const headers = { ...upstreamResponse.headers, "cache-control": "no-store, must-revalidate" };
+      delete headers.etag;
+      delete headers["last-modified"];
+      response.writeHead(upstreamResponse.statusCode ?? 502, headers);
       upstreamResponse.pipe(response);
     },
   );
