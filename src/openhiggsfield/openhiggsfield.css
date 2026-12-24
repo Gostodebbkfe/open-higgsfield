@@ -3734,3 +3734,13 @@ a.ohf-btn-solid {
     display: none;
   }
 }
+
+/* ---------- film link ---------- */
+
+.ohf-film-link {
+  text-decoration: none;
+}
+.ohf-film-link .ohf-lamp[data-live="true"] {
+  background: var(--accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 70%, transparent);
+}

@@ -124,6 +124,19 @@ export function Topbar({
           whether one is held and opens the modal that sets it — and its lamp is
           the studio's liveness, the one place accent moves. */}
       <div className="ohf-bar ohf-enter-1">
+        {/* The studio ships one hand-built piece of cinema: a short generated
+            live in the browser at /vendado. Linked here so it is findable. */}
+        <a
+          className="ohf-key ohf-film-link"
+          href="/vendado"
+          title="Mundo Vendado — curta 3D em tempo real"
+        >
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path d="M9 6.5v11l9-5.5-9-5.5Z" fill="currentColor" />
+          </svg>
+          <span className="ohf-key-text">Curta 3D</span>
+          <span className="ohf-lamp" data-live="true" />
+        </a>
         <button
           type="button"
           className="ohf-key"

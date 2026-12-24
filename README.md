@@ -81,6 +81,35 @@ Next.js 16 App Router on Vercel · React 19 · plain CSS · Zustand · pnpm
 
 ---
 
+## 🎬 Mundo Vendado — a 3D short, in the repo
+
+`/vendado` plays **Mundo Vendado, Ep. 1** — an 85-second vertical short (9:16)
+built entirely from Three.js primitives: a small apartment, a blindfolded
+protagonist, nine shots and a camera that is directed, not recorded.
+
+- **No video files.** The set, the character and the light are rebuilt every
+  frame from `src/vendado/film/world.ts`; each shot in `timeline.ts` is a pure
+  function of its own local time, so scrubbing to any point renders the same
+  frame.
+- **Narration in pt-BR**, one take per shot (`public/vendado/voice/`), aligned to
+  the timeline by the player.
+- **Sound design is synthesized** in WebAudio: room tone, CRT hiss, radio static,
+  birds, running water and the knocks on the door follow the same state that
+  drives the picture.
+- **Chapter rail, karaoke subtitles, keyboard transport** and a **"gravar vídeo"**
+  button that records the canvas plus the mix to `.webm` via `MediaRecorder`.
+
+```bash
+pnpm dev            # then open http://localhost:3000/vendado
+pnpm film:check     # headless pass over every frame: NaN, framing, duration, voices
+```
+
+The film is deliberately isolated: Three.js lives in `src/vendado/film/`, the
+route owns `src/vendado/vendado.css`, and nothing in the studio at `/` changes
+except the "Curta 3D" link in the topbar.
+
+---
+
 ## Architecture
 
 Each generate is one object: `{ model, prompt, media, settings }`.
