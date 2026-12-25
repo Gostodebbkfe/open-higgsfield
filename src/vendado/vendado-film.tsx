@@ -6,7 +6,7 @@ import { FilmPlayer, type Snapshot } from "./film/player";
 import { SHOTS, TOTAL_DURATION, shotAt, stepCount } from "./film/timeline";
 
 /* Bumped by hand whenever the picture changes, so a stale tab is obvious. */
-const FILM_REVISION = "rev 5 · gaiola";
+const FILM_REVISION = "rev 6 · rig";
 
 /* Dev only: an open tab keeps its already-built scene graph, because the player
    builds the world once inside an effect. Accepting the film modules here makes

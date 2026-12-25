@@ -96,6 +96,10 @@ protagonist, nine shots and a camera that is directed, not recorded.
 - **Sound design is synthesized** in WebAudio: room tone, CRT hiss, radio static,
   birds, running water and the knocks on the door follow the same state that
   drives the picture.
+- **A jointed actor.** The character is built from primitives but rigged like a
+  body: hips → spine → chest → neck → head, shoulders/elbows/wrists with fingers,
+  hips/knees/ankles with laced shoes. Every material carries its own weave bump
+  map, so the hoodie, the jeans and the blindfold read as cloth and not as paint.
 - **The birds are pets.** Two canaries live in a brass cage by the kitchen
   window — perched, hopping, singing — and the beat only lands because they stop.
 - **The warning is on the tube.** During the emergency bulletin the CRT shows a

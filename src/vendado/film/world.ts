@@ -24,6 +24,10 @@ export type Pose = {
   hipTilt: number;
   spineX: number;
   spineY: number;
+  chestX: number;
+  chestY: number;
+  neckX: number;
+  neckY: number;
   headX: number;
   headY: number;
   armLX: number;
@@ -40,6 +44,10 @@ export type Pose = {
   legRX: number;
   legRZ: number;
   kneeR: number;
+  wristL: number;
+  wristR: number;
+  ankleL: number;
+  ankleR: number;
   lean: number;
 };
 
@@ -52,6 +60,10 @@ export const STANDING: Pose = {
   hipTilt: 0,
   spineX: 0,
   spineY: 0,
+  chestX: 0,
+  chestY: 0,
+  neckX: 0,
+  neckY: 0,
   headX: 0,
   headY: 0,
   armLX: 0.05,
@@ -68,6 +80,10 @@ export const STANDING: Pose = {
   legRX: 0,
   legRZ: -0.02,
   kneeR: 0.02,
+  wristL: 0,
+  wristR: 0,
+  ankleL: 0,
+  ankleR: 0,
   lean: 0,
 };
 
@@ -88,6 +104,8 @@ export type Character = {
   root: THREE.Group;
   hips: THREE.Group;
   spine: THREE.Group;
+  chest: THREE.Group;
+  neck: THREE.Group;
   head: THREE.Group;
   shoulderL: THREE.Group;
   elbowL: THREE.Group;
@@ -95,8 +113,12 @@ export type Character = {
   elbowR: THREE.Group;
   hipL: THREE.Group;
   kneeL: THREE.Group;
+  ankleL: THREE.Group;
   hipR: THREE.Group;
   kneeR: THREE.Group;
+  ankleR: THREE.Group;
+  wristL: THREE.Group;
+  wristR: THREE.Group;
   blindfold: THREE.Group;
   tails: THREE.Group;
   handL: THREE.Object3D;
@@ -123,12 +145,20 @@ function at<T extends THREE.Object3D>(object: T, x: number, y: number, z: number
   return object;
 }
 
-function limb(length: number, radius: number, material: THREE.Material, taper = 0.78) {
-  const pivot = new THREE.Group();
-  const mesh = cyl(radius * taper, radius, length, material, 8);
-  mesh.position.y = -length / 2;
-  pivot.add(mesh);
-  return pivot;
+function ball(radius: number, material: THREE.Material, segments = 12) {
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(radius, segments, Math.max(6, Math.round(segments * 0.72))),
+    material,
+  );
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+function torus(radius: number, tube: number, material: THREE.Material, segments = 14) {
+  const mesh = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 6, segments), material);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
 }
 
 type CharacterMaterials = {
@@ -142,210 +172,419 @@ type CharacterMaterials = {
   shoe: THREE.MeshStandardMaterial;
   leather: THREE.MeshStandardMaterial;
   darkMetal: THREE.MeshStandardMaterial;
+  rubber: THREE.MeshStandardMaterial;
+  lace: THREE.MeshStandardMaterial;
 };
 
 /* A stylised, low-poly man with enough parts to read as a person in silhouette:
    hoodie with pocket and drawstrings, jeans with cuffs, shoes, belt, ears, nose,
    a cloth blindfold with folds, knot and tails. Every material carries a weave
    or pore bump map so the shapes catch the practical lights. */
+/* ————————————————————————————— the actor —————————————————————————————
+   A jointed figure instead of a stack of boxes: hips → spine → chest → neck →
+   head, arms with shoulder / elbow / wrist, legs with hip / knee / ankle. The
+   proportions are the same as they always were (1.80 m, hips at 0.92) so the
+   blocking still lands — what changed is everything a lens can actually see:
+   seams, cuffs, laces, knuckles, a hood bunched at the neck, hair that breaks
+   the skull's silhouette, and a blindfold with folds, stitches and a knot. */
 function buildCharacter(m: CharacterMaterials): Character {
   const root = new THREE.Group();
+
   const hips = new THREE.Group();
   hips.position.y = STANDING.hipY;
   root.add(hips);
 
-  const pelvis = box(0.34, 0.23, 0.23, m.jeans);
+  /* — pelvis ——————————————————————————————————————————————— */
+  const pelvis = box(0.332, 0.215, 0.224, m.jeans);
   at(pelvis, 0, -0.05, 0);
   hips.add(pelvis);
 
-  const belt = box(0.35, 0.04, 0.24, m.leather);
-  at(belt, 0, 0.055, 0);
+  const belt = box(0.344, 0.042, 0.234, m.leather);
+  at(belt, 0, 0.056, 0);
   hips.add(belt);
-  const buckle = box(0.055, 0.035, 0.014, m.darkMetal);
-  at(buckle, 0, 0.055, 0.126);
+  const buckle = box(0.054, 0.03, 0.013, m.darkMetal);
+  at(buckle, 0, 0.056, 0.124);
   hips.add(buckle);
+  const bucklePin = box(0.012, 0.018, 0.016, m.darkMetal);
+  at(bucklePin, 0, 0.056, 0.128);
+  hips.add(bucklePin);
 
+  const fly = box(0.01, 0.105, 0.012, m.cloth);
+  at(fly, 0, -0.02, 0.114);
+  hips.add(fly);
+  for (const side of [-1, 1]) {
+    const hipSeam = box(0.006, 0.175, 0.01, m.cloth);
+    at(hipSeam, side * 0.166, -0.045, 0.02);
+    hips.add(hipSeam);
+    const pocketLining = box(0.055, 0.06, 0.008, m.cloth);
+    at(pocketLining, side * 0.075, 0.008, 0.116);
+    pocketLining.rotation.z = side * 0.2;
+    hips.add(pocketLining);
+  }
+
+  /* — torso ———————————————————————————————————————————————— */
   const spine = new THREE.Group();
   at(spine, 0, 0.08, 0);
   hips.add(spine);
 
-  const waist = box(0.335, 0.2, 0.21, m.clothDark);
+  const waist = box(0.3, 0.2, 0.198, m.clothDark);
   at(waist, 0, 0.1, 0);
   spine.add(waist);
-  const chest = box(0.38, 0.3, 0.235, m.clothDark);
-  at(chest, 0, 0.33, 0);
-  spine.add(chest);
-  const yoke = box(0.41, 0.1, 0.225, m.cloth);
-  at(yoke, 0, 0.47, 0);
-  spine.add(yoke);
-
-  // hoodie pocket, hem and drawstrings
-  const pocket = box(0.21, 0.11, 0.018, m.cloth);
-  at(pocket, 0, 0.12, 0.118);
-  spine.add(pocket);
-  const hem = box(0.345, 0.035, 0.215, m.cloth);
-  at(hem, 0, 0.005, 0);
+  const hem = box(0.312, 0.038, 0.205, m.cloth);
+  at(hem, 0, 0.006, 0);
   spine.add(hem);
+
+  // kangaroo pocket, with the seam that makes it read as a pocket
+  const pocket = box(0.198, 0.1, 0.016, m.cloth);
+  at(pocket, 0, 0.112, 0.107);
+  spine.add(pocket);
+  const pocketLip = box(0.203, 0.014, 0.02, m.clothDark);
+  at(pocketLip, 0, 0.162, 0.109);
+  spine.add(pocketLip);
   for (const side of [-1, 1]) {
-    const string = cyl(0.0045, 0.0045, 0.13, m.cloth, 5);
-    at(string, side * 0.045, 0.4, 0.118);
-    spine.add(string);
-    const tip = cyl(0.008, 0.008, 0.02, m.darkMetal, 6);
-    at(tip, side * 0.045, 0.33, 0.12);
-    spine.add(tip);
+    const pocketSide = box(0.012, 0.098, 0.018, m.clothDark);
+    at(pocketSide, side * 0.098, 0.112, 0.108);
+    spine.add(pocketSide);
   }
 
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.024, 8, 18), m.cloth);
-  collar.rotation.x = Math.PI / 2;
-  at(collar, 0, 0.53, 0.012);
-  collar.castShadow = true;
-  spine.add(collar);
+  const chest = new THREE.Group();
+  at(chest, 0, 0.3, 0);
+  spine.add(chest);
 
-  const neck = cyl(0.048, 0.06, 0.11, m.skin, 10);
-  at(neck, 0, 0.57, 0);
-  spine.add(neck);
+  const ribcage = box(0.362, 0.3, 0.226, m.clothDark);
+  at(ribcage, 0, 0.03, 0);
+  chest.add(ribcage);
+  const yoke = box(0.392, 0.092, 0.218, m.cloth);
+  at(yoke, 0, 0.176, 0);
+  chest.add(yoke);
+
+  // zip, hood bunched behind the neck, drawstrings with metal aglets
+  const zip = box(0.011, 0.285, 0.008, m.darkMetal);
+  at(zip, 0, 0.02, 0.117);
+  chest.add(zip);
+  const zipPull = box(0.018, 0.03, 0.012, m.darkMetal);
+  at(zipPull, 0, -0.1, 0.12);
+  chest.add(zipPull);
+
+  const hood = ball(0.113, m.cloth, 12);
+  hood.scale.set(1.06, 0.6, 0.82);
+  at(hood, 0, 0.208, -0.088);
+  chest.add(hood);
+  const hoodLip = torus(0.082, 0.021, m.clothDark, 14);
+  hoodLip.rotation.x = Math.PI / 2.25;
+  at(hoodLip, 0, 0.218, -0.026);
+  chest.add(hoodLip);
+
+  for (const side of [-1, 1]) {
+    const string = cyl(0.0044, 0.0044, 0.135, m.cloth, 5);
+    at(string, side * 0.041, 0.1, 0.121);
+    chest.add(string);
+    const aglet = cyl(0.0075, 0.0075, 0.018, m.darkMetal, 6);
+    at(aglet, side * 0.041, 0.03, 0.123);
+    chest.add(aglet);
+  }
+
+  /* — neck and head ————————————————————————————————————————— */
+  const neck = new THREE.Group();
+  at(neck, 0, 0.264, 0);
+  chest.add(neck);
+
+  const neckMesh = cyl(0.044, 0.056, 0.112, m.skin, 10);
+  at(neckMesh, 0, 0.012, 0);
+  neck.add(neckMesh);
+  const collarCloth = torus(0.062, 0.017, m.clothDark, 16);
+  collarCloth.rotation.x = Math.PI / 2;
+  at(collarCloth, 0, -0.014, 0.002);
+  neck.add(collarCloth);
+  // a sliver of t-shirt at the throat
+  const undershirt = torus(0.049, 0.008, m.cloth, 14);
+  undershirt.rotation.x = Math.PI / 2;
+  at(undershirt, 0, 0.016, 0.002);
+  neck.add(undershirt);
 
   const head = new THREE.Group();
-  at(head, 0, 0.62, 0);
-  spine.add(head);
+  at(head, 0, 0.055, 0);
+  neck.add(head);
 
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.105, 16, 12), m.skin);
-  skull.scale.set(0.95, 1.08, 1.0);
+  const skull = ball(0.104, m.skin, 18);
+  skull.scale.set(0.94, 1.08, 1.0);
   at(skull, 0, 0.085, 0.004);
-  skull.castShadow = true;
-  skull.receiveShadow = true;
   head.add(skull);
 
-  const jaw = box(0.135, 0.075, 0.145, m.skin);
-  at(jaw, 0, 0.012, 0.022);
+  const jaw = box(0.13, 0.07, 0.138, m.skin);
+  at(jaw, 0, 0.016, 0.023);
   head.add(jaw);
-  const chin = box(0.08, 0.03, 0.06, m.skin);
-  at(chin, 0, -0.02, 0.06);
+  const chin = box(0.07, 0.028, 0.054, m.skin);
+  at(chin, 0, -0.014, 0.06);
   head.add(chin);
-  const nose = box(0.026, 0.045, 0.032, m.skin);
-  at(nose, 0, 0.068, 0.104);
-  nose.rotation.x = 0.22;
-  head.add(nose);
+
   for (const side of [-1, 1]) {
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.023, 10, 8), m.skin);
-    at(ear, side * 0.1, 0.07, -0.004);
-    ear.scale.set(0.7, 1, 0.9);
-    head.add(ear);
+    const cheek = ball(0.03, m.skin, 8);
+    cheek.scale.set(0.9, 0.72, 0.7);
+    at(cheek, side * 0.061, 0.062, 0.061);
+    head.add(cheek);
   }
 
-  // hair: a cap plus a tuft, dark and flat-shaded
+  const noseBridge = box(0.024, 0.056, 0.032, m.skin);
+  at(noseBridge, 0, 0.074, 0.098);
+  noseBridge.rotation.x = 0.18;
+  head.add(noseBridge);
+  const noseTip = ball(0.021, m.skin, 8);
+  at(noseTip, 0, 0.042, 0.104);
+  head.add(noseTip);
+  for (const side of [-1, 1]) {
+    const nostril = box(0.008, 0.007, 0.008, m.leather);
+    at(nostril, side * 0.012, 0.034, 0.104);
+    head.add(nostril);
+  }
+  const mouth = box(0.046, 0.008, 0.008, m.leather);
+  at(mouth, 0, 0.0, 0.096);
+  head.add(mouth);
+  const lowerLip = box(0.036, 0.014, 0.01, m.skin);
+  at(lowerLip, 0, -0.012, 0.094);
+  head.add(lowerLip);
+
+  for (const side of [-1, 1]) {
+    const ear = ball(0.024, m.skin, 10);
+    ear.scale.set(0.6, 1, 0.86);
+    at(ear, side * 0.097, 0.068, -0.004);
+    head.add(ear);
+    const innerEar = ball(0.014, m.leather, 8);
+    innerEar.scale.set(0.45, 1, 0.7);
+    at(innerEar, side * 0.103, 0.066, -0.002);
+    head.add(innerEar);
+  }
+
+  // hair: a cap plus a broken fringe, so the skull is not a clean sphere
   const hair = new THREE.Mesh(
-    new THREE.SphereGeometry(0.108, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
+    new THREE.SphereGeometry(0.107, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52),
     m.hair,
   );
-  hair.scale.set(0.99, 1.1, 1.02);
-  at(hair, 0, 0.088, -0.004);
+  hair.scale.set(0.99, 1.14, 1.03);
+  at(hair, 0, 0.09, -0.004);
+  hair.rotation.x = -0.26;
   hair.castShadow = true;
   head.add(hair);
-  const tuft = box(0.06, 0.03, 0.05, m.hair);
-  at(tuft, 0.02, 0.17, 0.05);
-  tuft.rotation.z = 0.2;
-  head.add(tuft);
+  const nape = box(0.11, 0.05, 0.03, m.hair);
+  at(nape, 0, 0.045, -0.096);
+  nape.rotation.x = 0.2;
+  head.add(nape);
+  for (const side of [-1, 1]) {
+    const sideburn = box(0.012, 0.044, 0.026, m.hair);
+    at(sideburn, side * 0.086, 0.09, -0.006);
+    head.add(sideburn);
+  }
 
-  // blindfold: a cloth band with folds, a knot and two tails
+  /* — the blindfold ————————————————————————————————————————— */
   const blindfold = new THREE.Group();
   at(blindfold, 0, 0.082, 0);
   head.add(blindfold);
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.109, 0.109, 0.058, 18, 1, true), m.blind);
-  band.scale.set(1, 1, 0.99);
+
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.107, 0.107, 0.056, 20, 1, true), m.blind);
+  band.castShadow = true;
   blindfold.add(band);
-  const bandFront = box(0.2, 0.052, 0.012, m.blind);
-  at(bandFront, 0, 0, 0.1);
-  blindfold.add(bandFront);
-  const foldA = box(0.19, 0.011, 0.014, m.blindFold);
-  at(foldA, 0, 0.021, 0.104);
-  foldA.rotation.z = 0.03;
+  const plate = box(0.188, 0.052, 0.013, m.blind);
+  at(plate, 0, 0, 0.099);
+  blindfold.add(plate);
+  // two folds of cloth, and the stitching that holds them
+  const foldA = box(0.182, 0.011, 0.015, m.blindFold);
+  at(foldA, 0, 0.019, 0.103);
+  foldA.rotation.z = 0.035;
   blindfold.add(foldA);
-  const foldB = box(0.185, 0.01, 0.014, m.blindFold);
-  at(foldB, 0, -0.022, 0.104);
-  foldB.rotation.z = -0.04;
+  const foldB = box(0.178, 0.01, 0.015, m.blindFold);
+  at(foldB, 0, -0.02, 0.103);
+  foldB.rotation.z = -0.045;
   blindfold.add(foldB);
-  const knot = box(0.05, 0.045, 0.05, m.blind);
-  at(knot, 0, 0, -0.104);
+  for (const y of [0.028, -0.029]) {
+    const stitch = box(0.168, 0.0035, 0.016, m.blindFold);
+    at(stitch, 0, y, 0.102);
+    blindfold.add(stitch);
+  }
+  const knot = box(0.05, 0.042, 0.048, m.blind);
+  at(knot, 0, 0, -0.102);
   knot.rotation.z = 0.3;
   blindfold.add(knot);
+  const knotBand = torus(0.026, 0.008, m.blindFold, 10);
+  knotBand.rotation.y = Math.PI / 2;
+  at(knotBand, 0, 0, -0.108);
+  blindfold.add(knotBand);
+
   const tails = new THREE.Group();
-  at(tails, 0, -0.02, -0.112);
+  at(tails, 0, -0.018, -0.112);
   blindfold.add(tails);
   for (const side of [-1, 1]) {
-    const tail = box(0.03, 0.17, 0.01, m.blind);
-    at(tail, side * 0.026, -0.08, 0);
-    tail.rotation.z = side * 0.18;
+    const tail = box(0.028, 0.17, 0.01, m.blind);
+    at(tail, side * 0.025, -0.08, 0);
+    tail.rotation.z = side * 0.16;
     tails.add(tail);
+    const tailTip = box(0.026, 0.02, 0.011, m.blindFold);
+    at(tailTip, side * 0.038, -0.163, 0.001);
+    tailTip.rotation.z = side * 0.18;
+    tails.add(tailTip);
   }
 
+  /* — arms: shoulder, elbow, wrist, fingers ————————————————— */
   const arm = (side: number) => {
-    const shoulder = limb(0.27, 0.054, m.clothDark);
-    at(shoulder, side * 0.215, 0.46, 0);
-    shoulder.rotation.z = -side * 0.08;
-    spine.add(shoulder);
+    const shoulder = new THREE.Group();
+    at(shoulder, side * 0.208, 0.158, 0);
+    chest.add(shoulder);
 
-    const cuff = cyl(0.058, 0.055, 0.035, m.cloth, 10);
-    at(cuff, 0, -0.26, 0);
+    const deltoid = ball(0.056, m.cloth, 12);
+    deltoid.scale.set(1, 0.94, 0.94);
+    at(deltoid, 0, -0.024, 0);
+    shoulder.add(deltoid);
+
+    const upper = cyl(0.044, 0.052, 0.26, m.cloth, 10);
+    at(upper, 0, -0.14, 0);
+    shoulder.add(upper);
+    const sleeveSeam = box(0.006, 0.23, 0.006, m.cloth);
+    at(sleeveSeam, side * 0.049, -0.14, 0);
+    shoulder.add(sleeveSeam);
+
+    const cuff = cyl(0.048, 0.046, 0.032, m.clothDark, 10);
+    at(cuff, 0, -0.263, 0);
     shoulder.add(cuff);
 
     const elbow = new THREE.Group();
     at(elbow, 0, -0.27, 0);
     shoulder.add(elbow);
 
-    const forearm = cyl(0.042, 0.05, 0.25, m.skin, 9);
-    at(forearm, 0, -0.125, 0);
+    const elbowJoint = ball(0.042, m.cloth, 10);
+    at(elbowJoint, 0, 0.004, 0);
+    elbow.add(elbowJoint);
+
+    const forearm = cyl(0.035, 0.042, 0.242, m.skin, 10);
+    at(forearm, 0, -0.121, 0);
     elbow.add(forearm);
 
-    const hand = box(0.072, 0.1, 0.058, m.skin);
-    at(hand, 0, -0.29, 0);
-    elbow.add(hand);
-    for (let i = 0; i < 3; i += 1) {
-      const finger = box(0.018, 0.045, 0.05, m.skin);
-      at(finger, (i - 1) * 0.021, -0.35, 0.004);
-      elbow.add(finger);
-    }
-    const thumb = box(0.02, 0.05, 0.022, m.skin);
-    at(thumb, side * 0.045, -0.31, 0.012);
-    thumb.rotation.z = side * 0.5;
-    elbow.add(thumb);
+    const wrist = new THREE.Group();
+    at(wrist, 0, -0.25, 0);
+    elbow.add(wrist);
 
-    return { shoulder, elbow, hand };
+    const wristBand = cyl(0.036, 0.034, 0.018, m.skin, 8);
+    at(wristBand, 0, -0.004, 0);
+    wrist.add(wristBand);
+
+    // a watch on the left wrist: small, but it tells you he still counts time
+    if (side < 0) {
+      const strap = cyl(0.0375, 0.0375, 0.017, m.leather, 12);
+      at(strap, 0, 0.008, 0);
+      wrist.add(strap);
+      const caseBack = cyl(0.021, 0.021, 0.012, m.darkMetal, 12);
+      caseBack.rotation.z = Math.PI / 2;
+      at(caseBack, side * 0.033, 0.008, 0);
+      wrist.add(caseBack);
+      const dial = cyl(0.016, 0.016, 0.004, m.blind, 12);
+      dial.rotation.z = Math.PI / 2;
+      at(dial, side * 0.04, 0.008, 0);
+      wrist.add(dial);
+    }
+
+    const palm = box(0.03, 0.062, 0.062, m.skin);
+    at(palm, 0, -0.036, 0.004);
+    wrist.add(palm);
+    const knuckles = box(0.032, 0.017, 0.064, m.skin);
+    at(knuckles, 0, -0.075, 0.004);
+    wrist.add(knuckles);
+
+    // four fingers, two segments each, index longest
+    const fingerLengths = [0.026, 0.029, 0.027, 0.021];
+    for (let i = 0; i < 4; i += 1) {
+      const z = 0.025 - i * 0.0175;
+      const length = fingerLengths[i];
+      const proximal = box(0.025, length, 0.014, m.skin);
+      at(proximal, 0, -0.083 - length / 2, z);
+      wrist.add(proximal);
+      const distal = box(0.022, length * 0.85, 0.012, m.skin);
+      at(distal, 0, -0.083 - length - length * 0.42, z);
+      distal.rotation.x = -0.2 - i * 0.03;
+      wrist.add(distal);
+    }
+
+    const thumbBase = box(0.023, 0.03, 0.016, m.skin);
+    at(thumbBase, side * 0.016, -0.048, 0.036);
+    thumbBase.rotation.z = side * 0.62;
+    wrist.add(thumbBase);
+    const thumbTip = box(0.02, 0.026, 0.014, m.skin);
+    at(thumbTip, side * 0.028, -0.068, 0.046);
+    thumbTip.rotation.set(-0.3, 0, side * 0.72);
+    wrist.add(thumbTip);
+
+    return { shoulder, elbow, wrist };
   };
 
   const armL = arm(-1);
   const armR = arm(1);
 
+  /* — legs: hip, knee, ankle, shoe ————————————————————————— */
   const leg = (side: number) => {
-    const hip = limb(0.42, 0.078, m.jeans, 0.85);
-    at(hip, side * 0.1, -0.06, 0);
+    const hip = new THREE.Group();
+    at(hip, side * 0.101, -0.06, 0);
     hips.add(hip);
+
+    const thigh = cyl(0.06, 0.073, 0.42, m.jeans, 10);
+    at(thigh, 0, -0.21, 0);
+    hip.add(thigh);
+    const thighSeam = box(0.006, 0.39, 0.008, m.cloth);
+    at(thighSeam, side * 0.071, -0.21, 0.006);
+    hip.add(thighSeam);
 
     const knee = new THREE.Group();
     at(knee, 0, -0.42, 0);
     hip.add(knee);
 
-    const shin = limb(0.4, 0.058, m.jeans, 0.9);
+    const kneePad = ball(0.056, m.jeans, 10);
+    kneePad.scale.set(1, 0.92, 1);
+    knee.add(kneePad);
+
+    const shin = cyl(0.047, 0.057, 0.4, m.jeans, 10);
+    at(shin, 0, -0.2, 0);
     knee.add(shin);
+    const shinSeam = box(0.005, 0.34, 0.007, m.cloth);
+    at(shinSeam, side * 0.055, -0.2, 0.004);
+    knee.add(shinSeam);
 
-    const cuff = cyl(0.062, 0.066, 0.045, m.jeans, 10);
-    at(cuff, 0, -0.39, 0);
-    knee.add(cuff);
+    const cuffRoll = cyl(0.053, 0.057, 0.045, m.jeans, 10);
+    at(cuffRoll, 0, -0.39, 0);
+    knee.add(cuffRoll);
 
-    const shoe = new THREE.Group();
-    at(shoe, 0, -0.42, 0.03);
-    knee.add(shoe);
-    const upper = box(0.095, 0.075, 0.23, m.shoe);
-    at(upper, 0, 0.005, 0.02);
-    shoe.add(upper);
-    const sole = box(0.101, 0.022, 0.24, m.leather);
-    at(sole, 0, -0.038, 0.022);
-    shoe.add(sole);
-    const toe = box(0.088, 0.05, 0.06, m.shoe);
-    at(toe, 0, -0.005, 0.14);
-    shoe.add(toe);
+    const ankle = new THREE.Group();
+    at(ankle, 0, -0.42, 0);
+    knee.add(ankle);
 
-    return { hip, knee };
+    const sole = box(0.098, 0.024, 0.235, m.rubber);
+    at(sole, 0, -0.011, 0.022);
+    ankle.add(sole);
+    const midsole = box(0.094, 0.028, 0.222, m.leather);
+    at(midsole, 0, 0.014, 0.02);
+    ankle.add(midsole);
+    const upper = box(0.09, 0.06, 0.2, m.shoe);
+    at(upper, 0, 0.05, 0.008);
+    ankle.add(upper);
+    const toeCap = box(0.086, 0.042, 0.055, m.rubber);
+    at(toeCap, 0, 0.038, 0.108);
+    ankle.add(toeCap);
+    const heel = box(0.092, 0.052, 0.045, m.shoe);
+    at(heel, 0, 0.05, -0.076);
+    ankle.add(heel);
+    const heelTab = box(0.03, 0.022, 0.01, m.lace);
+    at(heelTab, 0, 0.088, -0.088);
+    ankle.add(heelTab);
+    const tongue = box(0.06, 0.05, 0.018, m.leather);
+    at(tongue, 0, 0.086, 0.052);
+    tongue.rotation.x = 0.28;
+    ankle.add(tongue);
+    const anklePad = cyl(0.048, 0.044, 0.026, m.shoe, 10);
+    at(anklePad, 0, 0.084, -0.014);
+    ankle.add(anklePad);
+    for (let i = 0; i < 3; i += 1) {
+      const lace = box(0.058, 0.005, 0.007, m.lace);
+      at(lace, 0, 0.085 + i * 0.001, 0.026 + i * 0.019);
+      lace.rotation.x = 0.34;
+      ankle.add(lace);
+    }
+
+    return { hip, knee, ankle };
   };
 
   const legL = leg(-1);
@@ -355,17 +594,23 @@ function buildCharacter(m: CharacterMaterials): Character {
     root,
     hips,
     spine,
+    chest,
+    neck,
     head,
     shoulderL: armL.shoulder,
     elbowL: armL.elbow,
+    wristL: armL.wrist,
     shoulderR: armR.shoulder,
     elbowR: armR.elbow,
+    wristR: armR.wrist,
     hipL: legL.hip,
     kneeL: legL.knee,
+    ankleL: legL.ankle,
     hipR: legR.hip,
     kneeR: legR.knee,
-    handL: armL.hand,
-    handR: armR.hand,
+    ankleR: legR.ankle,
+    handL: armL.wrist,
+    handR: armR.wrist,
     blindfold,
     tails,
     materials: { cloth: m.clothDark, skin: m.skin, blind: m.blind },
@@ -379,6 +624,8 @@ export function applyPose(character: Character, pose: Pose) {
   c.hips.position.y = pose.hipY;
   c.hips.rotation.x = pose.hipTilt;
   c.spine.rotation.set(pose.spineX, pose.spineY, pose.lean);
+  c.chest.rotation.set(pose.chestX, pose.chestY, 0);
+  c.neck.rotation.set(pose.neckX, pose.neckY, 0);
   c.head.rotation.set(pose.headX, pose.headY, 0);
   c.shoulderL.rotation.set(pose.armLX, pose.armLY, 0.08 + pose.armLZ);
   c.shoulderR.rotation.set(pose.armRX, pose.armRY, -0.08 - pose.armRZ);
@@ -388,6 +635,12 @@ export function applyPose(character: Character, pose: Pose) {
   c.hipR.rotation.set(pose.legRX, 0, -0.02 - pose.legRZ);
   c.kneeL.rotation.x = -pose.kneeL;
   c.kneeR.rotation.x = -pose.kneeR;
+  /* Wrists and ankles carry the follow-through: a hand that stays locked to the
+     forearm reads as a paddle, an ankle that never tips reads as a prop. */
+  c.wristL.rotation.set(pose.wristL, 0, 0.05);
+  c.wristR.rotation.set(pose.wristR, 0, -0.05);
+  c.ankleL.rotation.set(pose.ankleL, 0, 0);
+  c.ankleR.rotation.set(pose.ankleR, 0, 0);
 }
 
 
@@ -518,7 +771,7 @@ export function buildWorld() {
     darkMetal: new THREE.MeshStandardMaterial({ color: 0x24262b, roughness: 0.5, metalness: 0.7 }),
     plastic: new THREE.MeshStandardMaterial({ color: 0x1b1d21, roughness: 0.55 }),
     cloth: new THREE.MeshStandardMaterial({
-      color: 0x454e5d,
+      color: 0x3e4757,
       roughness: 0.96,
       map: grain,
       bumpMap: fabricBump,
@@ -526,7 +779,7 @@ export function buildWorld() {
       flatShading: true,
     }),
     clothDark: new THREE.MeshStandardMaterial({
-      color: 0x323a46,
+      color: 0x2a313c,
       roughness: 0.98,
       map: grain,
       bumpMap: fabricBump,
@@ -534,7 +787,7 @@ export function buildWorld() {
       flatShading: true,
     }),
     jeans: new THREE.MeshStandardMaterial({
-      color: 0x333c4b,
+      color: 0x414d63,
       roughness: 1,
       map: grain,
       bumpMap: denimBump,
@@ -542,6 +795,8 @@ export function buildWorld() {
       flatShading: true,
     }),
     leather: new THREE.MeshStandardMaterial({ color: 0x2b211a, roughness: 0.7, bumpMap: grainFine, bumpScale: 0.01 }),
+    rubber: new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.95, bumpMap: grainFine, bumpScale: 0.02 }),
+    lace: new THREE.MeshStandardMaterial({ color: 0x8f9296, roughness: 0.85 }),
     shoe: new THREE.MeshStandardMaterial({ color: 0x191612, roughness: 0.75, bumpMap: grainFine, bumpScale: 0.012 }),
     hair: new THREE.MeshStandardMaterial({ color: 0x1b1712, roughness: 0.9, flatShading: true }),
     skin: new THREE.MeshStandardMaterial({

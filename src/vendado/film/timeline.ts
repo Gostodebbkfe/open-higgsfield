@@ -330,6 +330,14 @@ const blindfold: Shot = {
     const p = lerpPose(sitting, tied, lowering);
     p.headX += breathing;
     p.spineX += breathing * 0.5;
+    /* the whole chain moves: chest lifts with the breath, the neck gives, the
+       wrists soften — a body at rest is never actually still */
+    p.chestX = breathing * 1.8;
+    p.chestY = Math.sin(t * 0.85) * 0.028;
+    p.neckX = -0.03 + breathing * 1.2;
+    p.neckY = Math.sin(t * 0.6) * 0.05;
+    p.wristL = 0.12 + Math.sin(t * 1.3) * 0.06;
+    p.wristR = 0.12 - Math.sin(t * 1.3) * 0.06;
     applyPose(world.character, p);
     world.character.tails.rotation.z = Math.sin(t * 2.1) * 0.08;
   },
@@ -402,6 +410,15 @@ const steps: Shot = {
       armRZ: -0.06,
       foreR: 0.3,
       headY: 0.04,
+      /* the rig answers the step: hips twist, chest counters, wrists and ankles
+         trail — without this the walk reads as a mannequin being slid along */
+      chestY: -Math.sin(phase) * 0.07 * walking,
+      chestX: 0.02 * Math.sin(phase * 2) * walking,
+      neckX: 0.03 + Math.sin(phase * 2) * 0.02 * walking,
+      wristL: 0.18 + Math.sin(phase * 0.5) * 0.12,
+      wristR: -0.1 * Math.sin(phase) * walking,
+      ankleL: -0.3 * Math.max(0, -Math.sin(phase)) * walking,
+      ankleR: -0.3 * Math.max(0, Math.sin(phase)) * walking,
     });
     world.character.root.visible = true;
     world.character.blindfold.visible = true;
@@ -504,6 +521,12 @@ const water: Shot = {
     if (t > 1.6) p = lerpPose(reachPose, turnPose, ramp(t, 1.6, 2.6));
     if (t > 3.2) p = lerpPose(turnPose, holdPose, ramp(t, 3.2, 5.0));
     p.headY = Math.sin(t * 0.8) * 0.06;
+    // the cup is held, not welded: wrist tips with the pour, weight settles
+    p.wristR = 0.34 * ramp(t, 3.0, 5.2) + Math.sin(t * 1.1) * 0.03;
+    p.wristL = 0.1;
+    p.neckX = 0.04;
+    p.chestX = 0.03 + Math.sin(t * 1.2) * 0.01;
+    p.ankleR = 0.05;
     world.character.root.visible = true;
     world.character.blindfold.visible = true;
     applyPose(world.character, p);
