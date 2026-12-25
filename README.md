@@ -96,6 +96,12 @@ protagonist, nine shots and a camera that is directed, not recorded.
 - **Sound design is synthesized** in WebAudio: room tone, CRT hiss, radio static,
   birds, running water and the knocks on the door follow the same state that
   drives the picture.
+- **Low poly on purpose.** Every curved surface in the film spends its budget on
+  a handful of facets (`LOW_POLY` in `world.ts`) and every material is
+  `flatShading`, so the light sits on one plane at a time: the hoodie breaks into
+  triangles, the skull into angled planes, the cage bars into four sides. Bloom
+  is dialled back and the ambient lowered so the facets keep their edges.
+  Before/after: `docs/low-poly-personagem.png`, `docs/low-poly-cenas.png`.
 - **A jointed actor.** The character is built from primitives but rigged like a
   body: hips → spine → chest → neck → head, shoulders/elbows/wrists with fingers,
   hips/knees/ankles with laced shoes. Every material carries its own weave bump
@@ -108,9 +114,8 @@ protagonist, nine shots and a camera that is directed, not recorded.
   the lens and the actor, so the face, the folds of the hoodie and the knuckles
   are modelled wherever the shot puts him — while the walls stay in the dark.
   Under his feet a soft contact shadow keeps him planted in the black shots.
-  See `docs/personagem-antes-depois.png` and `docs/cenas-antes-depois.png` for
-  the before/after of the sculpt (rendered with the headless study shader, not
-  the browser).
+  The before/after images in `docs/` come from a headless study shader that
+  reproduces the same scene graph and lights, not from the browser.
 - **The birds are pets.** Two canaries live in a brass cage by the kitchen
   window — perched, hopping, singing — and the beat only lands because they stop.
 - **The warning is on the tube.** During the emergency bulletin the CRT shows a

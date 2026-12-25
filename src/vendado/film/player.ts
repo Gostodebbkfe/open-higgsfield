@@ -181,7 +181,7 @@ export class FilmPlayer {
       const composer = new EffectComposer(renderer);
       composer.setSize(size.width, size.height);
       composer.addPass(new RenderPass(this.world.scene, this.camera));
-      composer.addPass(new UnrealBloomPass(new THREE.Vector2(size.width, size.height), 0.72, 0.62, 0.52));
+      composer.addPass(new UnrealBloomPass(new THREE.Vector2(size.width, size.height), 0.5, 0.55, 0.66));
       composer.addPass(new OutputPass());
       this.composer = composer;
     } catch {

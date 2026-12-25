@@ -126,6 +126,12 @@ export type Character = {
   materials: { cloth: THREE.MeshStandardMaterial; skin: THREE.MeshStandardMaterial; blind: THREE.MeshStandardMaterial };
 };
 
+/* Low-poly is a style decision, not an accident: every curved surface in the
+   film is built from a handful of facets and lit flat. One dial here keeps the
+   whole set — and the actor — on the same budget. */
+const LOW_POLY = 0.48;
+const seg = (n: number) => Math.max(4, Math.round(n * LOW_POLY));
+
 function box(w: number, h: number, d: number, material: THREE.Material) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
   mesh.castShadow = true;
@@ -134,7 +140,7 @@ function box(w: number, h: number, d: number, material: THREE.Material) {
 }
 
 function cyl(radiusTop: number, radiusBottom: number, height: number, material: THREE.Material, segments = 10) {
-  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, height, segments), material);
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, height, seg(segments)), material);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
@@ -146,8 +152,9 @@ function at<T extends THREE.Object3D>(object: T, x: number, y: number, z: number
 }
 
 function ball(radius: number, material: THREE.Material, segments = 12) {
+  const ring = seg(segments);
   const mesh = new THREE.Mesh(
-    new THREE.SphereGeometry(radius, segments, Math.max(6, Math.round(segments * 0.72))),
+    new THREE.SphereGeometry(radius, ring, Math.max(4, Math.round(ring * 0.66))),
     material,
   );
   mesh.castShadow = true;
@@ -156,14 +163,14 @@ function ball(radius: number, material: THREE.Material, segments = 12) {
 }
 function lathe(profile: [number, number][], material: THREE.Material, segments = 24, squash = 0.64) {
   const points = profile.map(([radius, height]) => new THREE.Vector2(Math.max(0.0001, radius), height));
-  const mesh = new THREE.Mesh(new THREE.LatheGeometry(points, segments), material);
+  const mesh = new THREE.Mesh(new THREE.LatheGeometry(points, seg(segments)), material);
   mesh.scale.z = squash;
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
 }
 function torus(radius: number, tube: number, material: THREE.Material, segments = 14) {
-  const mesh = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 6, segments), material);
+  const mesh = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 4, seg(segments)), material);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
@@ -393,7 +400,7 @@ function buildCharacter(m: CharacterMaterials): Character {
 
   // hair: a cap plus a broken fringe, so the skull is not a clean sphere
   const hair = new THREE.Mesh(
-    new THREE.SphereGeometry(0.107, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52),
+    new THREE.SphereGeometry(0.107, 9, 6, 0, Math.PI * 2, 0, Math.PI * 0.52),
     m.hair,
   );
   hair.scale.set(1.07, 1.2, 1.09);
@@ -416,7 +423,7 @@ function buildCharacter(m: CharacterMaterials): Character {
   at(blindfold, 0, 0.082, 0);
   head.add(blindfold);
 
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.107, 0.107, 0.056, 20, 1, true), m.blind);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.107, 0.107, 0.056, 12, 1, true), m.blind);
   band.castShadow = true;
   blindfold.add(band);
   const plate = box(0.188, 0.052, 0.013, m.blind);
@@ -883,6 +890,16 @@ export function buildWorld() {
     }),
     bird: new THREE.MeshStandardMaterial({ color: 0x0c0f14, roughness: 0.9, flatShading: true }),
   };
+
+  /* Facet everything. The film is low-poly on purpose now: the hoodie has
+     planes, the skin breaks into triangles, and the light stays on one face of
+     each facet instead of sliding smoothly across it. */
+  for (const material of Object.values(mat)) {
+    const standard = material as THREE.MeshStandardMaterial;
+    if (!standard.isMeshStandardMaterial) continue;
+    standard.flatShading = true;
+    standard.needsUpdate = true;
+  }
 
   // ——————————————————————————————————————————————— sala ————————————————————
   const sala = new THREE.Group();
@@ -1509,11 +1526,11 @@ export function buildWorld() {
   cozinha.add(moonPatch);
 
   // ————————————————————————————————————————————— luz ————————————————————
-  const hemi = new THREE.HemisphereLight(0x33445e, 0x05070c, 0.62);
+  const hemi = new THREE.HemisphereLight(0x33445e, 0x05070c, 0.5);
   scene.add(hemi);
 
   // A whisper of ambient keeps the blacks from crushing into pure #000.
-  const ambient = new THREE.AmbientLight(0x22314a, 0.68);
+  const ambient = new THREE.AmbientLight(0x22314a, 0.52);
   scene.add(ambient);
 
   /* Fill that rides with the camera: whatever the lens is pointed at catches a
@@ -1524,7 +1541,7 @@ export function buildWorld() {
   /* The film is dark on purpose, but the actor still has to be readable: a soft
      key that rides with the lens (positioned by the player each frame) models the
      face, the folds of the hoodie and the hands without lighting the whole set. */
-  const key = new THREE.PointLight(0xffeedd, 2.6, 5.4, 2);
+  const key = new THREE.PointLight(0xffeedd, 3.0, 5.4, 2);
   scene.add(key);
 
   // Rim light, repositioned shot by shot to peel the actor off the background.
@@ -1678,8 +1695,8 @@ export function buildWorld() {
       rimLight.position.set(0, 2, 0);
       rimLight.target.position.set(0, 1, 0);
       fill.intensity = 1.6;
-      key.intensity = 2.6;
-      ambient.intensity = 0.68;
+      key.intensity = 3.0;
+      ambient.intensity = 0.52;
       charFill.intensity = 0;
       hallwayShaft.visible = true;
       salaShaft.visible = true;
