@@ -15,8 +15,13 @@ type ScreenPoint = { x: number; y: number; depth: number };
 type Prim = {
   points: ScreenPoint[];
   fill: string;
+  /** rgb kept apart so the painter can build a shaded gradient per polygon */
+  rgb: [number, number, number];
   alpha: number;
   depth: number;
+  /** screen-space direction the surface faces, used to aim that gradient */
+  lightX: number;
+  lightY: number;
   static: boolean;
 };
 
@@ -89,8 +94,13 @@ export class CanvasFilm {
   private center = new THREE.Vector3();
   private viewDir = new THREE.Vector3();
   private faceNormal = new THREE.Vector3();
+  private shadeNormal = new THREE.Vector3();
   private projected = new THREE.Vector3();
   private shell: Set<THREE.Material>;
+  /* The hair is a cap wrapped around the skull: its convex hull and the
+     skull's are the same circle, so the painter would bury it. A small depth
+     bias keeps the hair on the near side of the head, where it belongs. */
+  private hairMaterial: THREE.Material | null = null;
   private staticCanvas: HTMLCanvasElement | null = null;
   private staticImage: ImageData | null = null;
   private grain: HTMLCanvasElement | null = null;
@@ -105,6 +115,7 @@ export class CanvasFilm {
        stands next to projects a hull over the whole frame. Floors and ceilings
        stay, because they give the props something to sit on. */
     this.shell = new Set([world.mat.wall, world.mat.wallDark]);
+    this.hairMaterial = world.mat.hair;
     this.grain = this.makeGrain();
   }
 
@@ -178,22 +189,24 @@ export class CanvasFilm {
       const bounds = geometry.boundingBox;
       if (!bounds) return;
 
+      /* The silhouette comes from the mesh's own vertices, not from its
+         bounding box: a sphere has to read as a sphere, a lathed torso as a
+         torso. Boxes keep every corner (they are cheap), dense geometry gets
+         strided down to a budget the painter can afford. */
       const points: ScreenPoint[] = [];
       let minDepth = Infinity;
       let maxDepth = -Infinity;
-      for (let i = 0; i < 8; i += 1) {
-        this.corner.set(
-          i & 1 ? bounds.max.x : bounds.min.x,
-          i & 2 ? bounds.max.y : bounds.min.y,
-          i & 4 ? bounds.max.z : bounds.min.z,
-        );
-        this.corner.applyMatrix4(mesh.matrixWorld);
+      const position = geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
+      if (!position || position.count < 3) return;
+      const stride = Math.max(1, Math.ceil(position.count / 160));
+      for (let i = 0; i < position.count; i += stride) {
+        this.corner.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld);
         this.eye.copy(this.corner).applyMatrix4(this.view);
 
         /* Geometry that runs through the lens (floors, ceilings, the wall behind
            the camera) would otherwise project mirrored and sort as if it were
            the nearest thing in frame, painting itself over the whole shot. We
-           slide those corners up to the near plane along their own ray: they
+           slide those vertices up to the near plane along their own ray: they
            keep their direction, stay in the background of the sort, and the
            props in front of them still own the picture. */
         let depth = -this.eye.z;
@@ -229,26 +242,36 @@ export class CanvasFilm {
       const isScreen = mesh === world.tv.screen;
       if (area > width * height * 0.96 && !isScreen) return;
 
-      const depth = (minDepth + maxDepth) / 2;
+      const depth = (minDepth + maxDepth) / 2 - (material === this.hairMaterial ? 0.03 : 0);
       const falloff = Math.max(0, Math.min(1, 1 - depth / 20));
       const standard = material as THREE.MeshStandardMaterial;
       const base = standard.color ?? new THREE.Color(0x808080);
       const emissive = standard.emissive ?? new THREE.Color(0x000000);
       const emissivePower = (standard.emissiveIntensity ?? 1) * (emissive.getHex() === 0 ? 0 : 1);
       const shade = this.formShade(mesh, bounds);
-      const light = (0.3 + grade.light * (0.22 + falloff * 0.9)) * this.exposure * shade;
+      const light = (0.34 + grade.light * (0.26 + falloff * 0.98)) * this.exposure * shade;
       const tint = grade.tint;
 
-      const r = base.r * 255 * light * tint[0] + emissive.r * 255 * emissivePower * 3.2;
-      const g = base.g * 255 * light * tint[1] + emissive.g * 255 * emissivePower * 3.2;
-      const b = base.b * 255 * light * tint[2] + emissive.b * 255 * emissivePower * 3.2;
+      /* A film-style lift: without a tone curve the fallback crushes the navy
+         shirt and the denim straight to black, and the actor loses his body to
+         the dark. Gamma < 1 opens the shadows, the way ACES does over in WebGL. */
+      const lift = (value: number) => Math.pow(Math.min(255, Math.max(0, value)) / 255, 0.78) * 255;
+      const r = lift(base.r * 255 * light * tint[0] + emissive.r * 255 * emissivePower * 3.2);
+      const g = lift(base.g * 255 * light * tint[1] + emissive.g * 255 * emissivePower * 3.2);
+      const b = lift(base.b * 255 * light * tint[2] + emissive.b * 255 * emissivePower * 3.2);
       const alpha = material.transparent ? Math.max(0.12, standard.opacity ?? 1) : 1;
 
+      /* Where the surface faces, in screen space: the gradient runs along this
+         direction, which is what turns a flat silhouette into a volume. */
+      const facing = this.shadeNormal.clone().transformDirection(this.view);
       prims.push({
         points: hull,
         fill: toCss(r, g, b, alpha),
+        rgb: [r, g, b],
         alpha,
         depth,
+        lightX: Number.isFinite(facing.x) ? facing.x : 0,
+        lightY: Number.isFinite(facing.y) ? -facing.y : 1,
         static: isScreen,
       });
     });
@@ -276,7 +299,7 @@ export class CanvasFilm {
         continue;
       }
 
-      ctx.fillStyle = prim.fill;
+      ctx.fillStyle = this.shade(prim);
       ctx.fill();
       // A hairline edge separates the actor and the props from the darkness.
       ctx.strokeStyle = "rgba(3, 6, 11, 0.42)";
@@ -318,6 +341,7 @@ export class CanvasFilm {
      every surface of the same material comes out the same value and the actor
      reads as a cardboard cut-out. */
   private formShade(mesh: THREE.Mesh, bounds: THREE.Box3) {
+    this.shadeNormal.set(0, 1, 0);
     const world = mesh.matrixWorld.elements;
     bounds.getCenter(this.center).applyMatrix4(mesh.matrixWorld);
     this.viewDir.copy(this.camera.position).sub(this.center);
@@ -338,8 +362,37 @@ export class CanvasFilm {
       }
     }
 
+    this.shadeNormal.copy(this.faceNormal);
     const diffuse = Math.max(0, this.faceNormal.dot(KEY_LIGHT));
     return 0.52 + 0.48 * diffuse;
+  }
+
+  /* A linear gradient across the polygon, aimed by the surface's facing
+     direction: cheap, but it is the difference between a paper cut-out and
+     something that looks lit. */
+  private shade(prim: Prim) {
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const point of prim.points) {
+      minX = Math.min(minX, point.x);
+      maxX = Math.max(maxX, point.x);
+      minY = Math.min(minY, point.y);
+      maxY = Math.max(maxY, point.y);
+    }
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    const reach = Math.max(2, Math.max(maxX - minX, maxY - minY) * 0.5);
+    const length = Math.hypot(prim.lightX, prim.lightY) || 1;
+    const dx = (prim.lightX / length) * reach;
+    const dy = (prim.lightY / length) * reach;
+    const [r, g, b] = prim.rgb;
+    const gradient = this.ctx.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy);
+    gradient.addColorStop(0, toCss(r * 1.35 + 12, g * 1.35 + 12, b * 1.35 + 14, prim.alpha));
+    gradient.addColorStop(0.55, toCss(r, g, b, prim.alpha));
+    gradient.addColorStop(1, toCss(r * 0.55, g * 0.55, b * 0.6, prim.alpha));
+    return gradient;
   }
 
   /* The tube throws light into the room. Without a real light model the

@@ -72,6 +72,9 @@ export class FilmPlayer {
   private fpsAt = 0;
   private glLabel = "WebGL";
   private exposure = 1.35;
+  private keyBasis = new THREE.Vector3();
+  private charBasis = new THREE.Vector3();
+  private keyUp = new THREE.Vector3();
 
   constructor(
     host: HTMLElement,
@@ -292,6 +295,36 @@ export class FilmPlayer {
       this.camera.fov = cam.fov;
       this.camera.lookAt(cam.target);
       this.camera.updateProjectionMatrix();
+      this.camera.updateMatrixWorld(true);
+
+      /* The key sits just off the lens, up and to the left, so the actor is
+         modelled wherever the shot puts him. It fades out at 5 m, which keeps
+         the far walls in the dark where the story wants them. */
+      const basis = this.camera.matrixWorld.elements;
+      this.keyBasis.set(basis[0], basis[1], basis[2]).normalize();
+      const up = this.keyUp.set(basis[4], basis[5], basis[6]).normalize();
+      this.world.lights.key.position
+        .copy(cam.position)
+        .addScaledVector(this.keyBasis, -0.85)
+        .addScaledVector(up, 0.75);
+
+      // keep the contact shadow under him, and only while he is on screen
+      const actor = this.world.character.root;
+      this.world.contactShadow.visible = actor.visible;
+      const charFill = this.world.lights.charFill;
+      if (actor.visible) {
+        this.world.contactShadow.position.set(actor.position.x, 0.012, actor.position.z);
+        /* Warm bounce from the lens side, a little above his chest: it is what
+           makes the sculpt read as a body instead of a silhouette. */
+        this.charBasis.subVectors(cam.position, actor.position).setY(0).normalize();
+        charFill.position
+          .copy(actor.position)
+          .addScaledVector(this.charBasis, 0.95)
+          .setY(0.86);
+        charFill.intensity = 0.5;
+      } else {
+        charFill.intensity = 0;
+      }
       if (this.playing) this.updateMix(info.shot.id, info.local, time, prev);
       if (this.composer) this.composer.render();
       else this.renderer.render(this.world.scene, this.camera);

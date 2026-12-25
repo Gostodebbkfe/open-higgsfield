@@ -100,6 +100,17 @@ protagonist, nine shots and a camera that is directed, not recorded.
   body: hips → spine → chest → neck → head, shoulders/elbows/wrists with fingers,
   hips/knees/ankles with laced shoes. Every material carries its own weave bump
   map, so the hoodie, the jeans and the blindfold read as cloth and not as paint.
+  The torso is a single lathed profile (waist, chest, shoulders), the pelvis is
+  an ellipsoid, the jaw and the chin are spheres — nothing on the body is a box
+  silhouette any more, and every surface is smooth-shaded.
+- **Light that reads the body.** Besides the moon and the practicals, the film
+  carries a key that rides just off the lens and a warm bounce parked between
+  the lens and the actor, so the face, the folds of the hoodie and the knuckles
+  are modelled wherever the shot puts him — while the walls stay in the dark.
+  Under his feet a soft contact shadow keeps him planted in the black shots.
+  See `docs/personagem-antes-depois.png` and `docs/cenas-antes-depois.png` for
+  the before/after of the sculpt (rendered with the headless study shader, not
+  the browser).
 - **The birds are pets.** Two canaries live in a brass cage by the kitchen
   window — perched, hopping, singing — and the beat only lands because they stop.
 - **The warning is on the tube.** During the emergency bulletin the CRT shows a
@@ -107,9 +118,12 @@ protagonist, nine shots and a camera that is directed, not recorded.
   camera's perspective, the scanlines and the bloom; the room is lit by it.
 - **Two renderers.** WebGL is the full version (bloom, shadows). If the browser
   or the sandbox refuses to hand out a GPU context, the film falls back to a
-  Canvas 2D renderer that projects the same set and the same camera as flat,
-  depth-sorted polygons — the acting, the blocking and the sound are identical.
-  The transport shows which one is running.
+  Canvas 2D renderer that projects the same set and the same camera. It used to
+  paint the bounding box of every mesh; it now projects the mesh's own vertices
+  into a convex hull and fills it with a gradient aimed by the surface normal,
+  so spheres read as spheres and the actor keeps his body. A film-style lift
+  opens the shadows the way ACES does in WebGL. The transport shows which
+  renderer is running (`?2d` forces the fallback).
 - **Chapter rail, karaoke subtitles, keyboard transport** and a **"gravar vídeo"**
   button that records the canvas plus the mix to `.webm` via `MediaRecorder`.
 

@@ -7,7 +7,7 @@
 
 import * as THREE from "three";
 
-import { grainTexture, shaftTexture, skyTexture, staticTexture, weaveTexture } from "./textures";
+import { glowTexture, grainTexture, shaftTexture, skyTexture, staticTexture, weaveTexture } from "./textures";
 
 export type CamState = {
   position: THREE.Vector3;
@@ -56,7 +56,7 @@ export const STANDING: Pose = {
   y: 0,
   z: 0,
   yaw: 0,
-  hipY: 0.92,
+  hipY: 0.905,
   hipTilt: 0,
   spineX: 0,
   spineY: 0,
@@ -154,6 +154,14 @@ function ball(radius: number, material: THREE.Material, segments = 12) {
   mesh.receiveShadow = true;
   return mesh;
 }
+function lathe(profile: [number, number][], material: THREE.Material, segments = 24, squash = 0.64) {
+  const points = profile.map(([radius, height]) => new THREE.Vector2(Math.max(0.0001, radius), height));
+  const mesh = new THREE.Mesh(new THREE.LatheGeometry(points, segments), material);
+  mesh.scale.z = squash;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
 function torus(radius: number, tube: number, material: THREE.Material, segments = 14) {
   const mesh = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 6, segments), material);
   mesh.castShadow = true;
@@ -195,11 +203,13 @@ function buildCharacter(m: CharacterMaterials): Character {
   root.add(hips);
 
   /* — pelvis ——————————————————————————————————————————————— */
-  const pelvis = box(0.332, 0.215, 0.224, m.jeans);
-  at(pelvis, 0, -0.05, 0);
+  const pelvis = ball(0.168, m.jeans, 22);
+  pelvis.scale.set(1, 0.78, 0.66);
+  at(pelvis, 0, -0.052, 0);
   hips.add(pelvis);
 
-  const belt = box(0.344, 0.042, 0.234, m.leather);
+  const belt = cyl(0.171, 0.171, 0.044, m.leather, 24);
+  belt.scale.z = 0.66;
   at(belt, 0, 0.056, 0);
   hips.add(belt);
   const buckle = box(0.054, 0.03, 0.013, m.darkMetal);
@@ -227,60 +237,84 @@ function buildCharacter(m: CharacterMaterials): Character {
   at(spine, 0, 0.08, 0);
   hips.add(spine);
 
-  const waist = box(0.3, 0.2, 0.198, m.clothDark);
-  at(waist, 0, 0.1, 0);
-  spine.add(waist);
-  const hem = box(0.312, 0.038, 0.205, m.cloth);
+  /* One continuous body instead of stacked boxes: a lathed profile squashed
+     front-to-back, so it has a waist, a chest and a spine, then the garment
+     details laid on top of it. */
+  const torso = lathe(
+    [
+      [0.0, -0.062],
+      [0.112, -0.056],
+      [0.158, -0.02],
+      [0.166, 0.024],
+      [0.159, 0.082],
+      [0.147, 0.132],
+      [0.15, 0.2],
+      [0.164, 0.28],
+      [0.177, 0.36],
+      [0.183, 0.43],
+      [0.177, 0.482],
+      [0.148, 0.522],
+      [0.1, 0.552],
+      [0.062, 0.566],
+      [0.0, 0.576],
+    ],
+    m.clothDark,
+    28,
+    0.64,
+  );
+  spine.add(torso);
+
+  const hem = cyl(0.169, 0.172, 0.05, m.cloth, 24);
+  hem.scale.z = 0.64;
   at(hem, 0, 0.006, 0);
   spine.add(hem);
 
+  const yoke = cyl(0.19, 0.184, 0.095, m.cloth, 24);
+  yoke.scale.z = 0.64;
+  at(yoke, 0, 0.474, 0);
+  spine.add(yoke);
+
   // kangaroo pocket, with the seam that makes it read as a pocket
-  const pocket = box(0.198, 0.1, 0.016, m.cloth);
-  at(pocket, 0, 0.112, 0.107);
+  const pocket = box(0.19, 0.098, 0.016, m.cloth);
+  at(pocket, 0, 0.112, 0.104);
   spine.add(pocket);
-  const pocketLip = box(0.203, 0.014, 0.02, m.clothDark);
-  at(pocketLip, 0, 0.162, 0.109);
+  const pocketLip = box(0.196, 0.014, 0.02, m.clothDark);
+  at(pocketLip, 0, 0.162, 0.106);
   spine.add(pocketLip);
   for (const side of [-1, 1]) {
-    const pocketSide = box(0.012, 0.098, 0.018, m.clothDark);
-    at(pocketSide, side * 0.098, 0.112, 0.108);
+    const pocketSide = box(0.012, 0.096, 0.018, m.clothDark);
+    at(pocketSide, side * 0.094, 0.112, 0.105);
     spine.add(pocketSide);
   }
 
+  const zip = box(0.011, 0.42, 0.009, m.darkMetal);
+  at(zip, 0, 0.19, 0.108);
+  spine.add(zip);
+  const zipPull = box(0.017, 0.028, 0.012, m.darkMetal);
+  at(zipPull, 0, -0.03, 0.112);
+  spine.add(zipPull);
+
+  /* The chest joint carries the shoulders, the neck and the hood; the torso mesh
+     stays with the spine so the silhouette never breaks at the waist. */
   const chest = new THREE.Group();
   at(chest, 0, 0.3, 0);
   spine.add(chest);
 
-  const ribcage = box(0.362, 0.3, 0.226, m.clothDark);
-  at(ribcage, 0, 0.03, 0);
-  chest.add(ribcage);
-  const yoke = box(0.392, 0.092, 0.218, m.cloth);
-  at(yoke, 0, 0.176, 0);
-  chest.add(yoke);
-
-  // zip, hood bunched behind the neck, drawstrings with metal aglets
-  const zip = box(0.011, 0.285, 0.008, m.darkMetal);
-  at(zip, 0, 0.02, 0.117);
-  chest.add(zip);
-  const zipPull = box(0.018, 0.03, 0.012, m.darkMetal);
-  at(zipPull, 0, -0.1, 0.12);
-  chest.add(zipPull);
-
-  const hood = ball(0.113, m.cloth, 12);
-  hood.scale.set(1.06, 0.6, 0.82);
-  at(hood, 0, 0.208, -0.088);
+  const hood = ball(0.105, m.cloth, 18);
+  hood.scale.set(1.28, 0.5, 0.62);
+  at(hood, 0, 0.188, -0.072);
   chest.add(hood);
-  const hoodLip = torus(0.082, 0.021, m.clothDark, 14);
-  hoodLip.rotation.x = Math.PI / 2.25;
-  at(hoodLip, 0, 0.218, -0.026);
+  const hoodLip = torus(0.078, 0.019, m.clothDark, 18);
+  hoodLip.rotation.x = Math.PI / 2.1;
+  at(hoodLip, 0, 0.204, -0.03);
   chest.add(hoodLip);
 
   for (const side of [-1, 1]) {
-    const string = cyl(0.0044, 0.0044, 0.135, m.cloth, 5);
-    at(string, side * 0.041, 0.1, 0.121);
+    const string = cyl(0.0044, 0.0044, 0.135, m.cloth, 6);
+    at(string, side * 0.041, 0.1, 0.114);
     chest.add(string);
-    const aglet = cyl(0.0075, 0.0075, 0.018, m.darkMetal, 6);
-    at(aglet, side * 0.041, 0.03, 0.123);
+    const aglet = cyl(0.0075, 0.0075, 0.018, m.darkMetal, 8);
+    at(aglet, side * 0.041, 0.03, 0.116);
     chest.add(aglet);
   }
 
@@ -289,7 +323,7 @@ function buildCharacter(m: CharacterMaterials): Character {
   at(neck, 0, 0.264, 0);
   chest.add(neck);
 
-  const neckMesh = cyl(0.044, 0.056, 0.112, m.skin, 10);
+  const neckMesh = cyl(0.045, 0.058, 0.112, m.skin, 16);
   at(neckMesh, 0, 0.012, 0);
   neck.add(neckMesh);
   const collarCloth = torus(0.062, 0.017, m.clothDark, 16);
@@ -306,16 +340,18 @@ function buildCharacter(m: CharacterMaterials): Character {
   at(head, 0, 0.055, 0);
   neck.add(head);
 
-  const skull = ball(0.104, m.skin, 18);
+  const skull = ball(0.104, m.skin, 24);
   skull.scale.set(0.94, 1.08, 1.0);
   at(skull, 0, 0.085, 0.004);
   head.add(skull);
 
-  const jaw = box(0.13, 0.07, 0.138, m.skin);
-  at(jaw, 0, 0.016, 0.023);
+  const jaw = ball(0.078, m.skin, 16);
+  jaw.scale.set(1.0, 0.84, 1.05);
+  at(jaw, 0, 0.022, 0.026);
   head.add(jaw);
-  const chin = box(0.07, 0.028, 0.054, m.skin);
-  at(chin, 0, -0.014, 0.06);
+  const chin = ball(0.032, m.skin, 12);
+  chin.scale.set(1.15, 0.72, 0.9);
+  at(chin, 0, -0.008, 0.066);
   head.add(chin);
 
   for (const side of [-1, 1]) {
@@ -360,8 +396,8 @@ function buildCharacter(m: CharacterMaterials): Character {
     new THREE.SphereGeometry(0.107, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52),
     m.hair,
   );
-  hair.scale.set(0.99, 1.14, 1.03);
-  at(hair, 0, 0.09, -0.004);
+  hair.scale.set(1.07, 1.2, 1.09);
+  at(hair, 0, 0.084, -0.006);
   hair.rotation.x = -0.26;
   hair.castShadow = true;
   head.add(hair);
@@ -426,22 +462,22 @@ function buildCharacter(m: CharacterMaterials): Character {
   /* — arms: shoulder, elbow, wrist, fingers ————————————————— */
   const arm = (side: number) => {
     const shoulder = new THREE.Group();
-    at(shoulder, side * 0.208, 0.158, 0);
+    at(shoulder, side * 0.196, 0.162, 0);
     chest.add(shoulder);
 
-    const deltoid = ball(0.056, m.cloth, 12);
-    deltoid.scale.set(1, 0.94, 0.94);
-    at(deltoid, 0, -0.024, 0);
+    const deltoid = ball(0.058, m.cloth, 18);
+    deltoid.scale.set(1.02, 0.86, 0.96);
+    at(deltoid, 0, -0.016, 0);
     shoulder.add(deltoid);
 
-    const upper = cyl(0.044, 0.052, 0.26, m.cloth, 10);
+    const upper = cyl(0.045, 0.055, 0.26, m.cloth, 16);
     at(upper, 0, -0.14, 0);
     shoulder.add(upper);
     const sleeveSeam = box(0.006, 0.23, 0.006, m.cloth);
     at(sleeveSeam, side * 0.049, -0.14, 0);
     shoulder.add(sleeveSeam);
 
-    const cuff = cyl(0.048, 0.046, 0.032, m.clothDark, 10);
+    const cuff = cyl(0.05, 0.048, 0.032, m.clothDark, 16);
     at(cuff, 0, -0.263, 0);
     shoulder.add(cuff);
 
@@ -449,11 +485,11 @@ function buildCharacter(m: CharacterMaterials): Character {
     at(elbow, 0, -0.27, 0);
     shoulder.add(elbow);
 
-    const elbowJoint = ball(0.042, m.cloth, 10);
+    const elbowJoint = ball(0.044, m.cloth, 14);
     at(elbowJoint, 0, 0.004, 0);
     elbow.add(elbowJoint);
 
-    const forearm = cyl(0.035, 0.042, 0.242, m.skin, 10);
+    const forearm = cyl(0.036, 0.046, 0.242, m.skin, 16);
     at(forearm, 0, -0.121, 0);
     elbow.add(forearm);
 
@@ -522,7 +558,7 @@ function buildCharacter(m: CharacterMaterials): Character {
     at(hip, side * 0.101, -0.06, 0);
     hips.add(hip);
 
-    const thigh = cyl(0.06, 0.073, 0.42, m.jeans, 10);
+    const thigh = cyl(0.062, 0.078, 0.42, m.jeans, 16);
     at(thigh, 0, -0.21, 0);
     hip.add(thigh);
     const thighSeam = box(0.006, 0.39, 0.008, m.cloth);
@@ -533,18 +569,18 @@ function buildCharacter(m: CharacterMaterials): Character {
     at(knee, 0, -0.42, 0);
     hip.add(knee);
 
-    const kneePad = ball(0.056, m.jeans, 10);
+    const kneePad = ball(0.058, m.jeans, 14);
     kneePad.scale.set(1, 0.92, 1);
     knee.add(kneePad);
 
-    const shin = cyl(0.047, 0.057, 0.4, m.jeans, 10);
+    const shin = cyl(0.048, 0.062, 0.4, m.jeans, 16);
     at(shin, 0, -0.2, 0);
     knee.add(shin);
     const shinSeam = box(0.005, 0.34, 0.007, m.cloth);
     at(shinSeam, side * 0.055, -0.2, 0.004);
     knee.add(shinSeam);
 
-    const cuffRoll = cyl(0.053, 0.057, 0.045, m.jeans, 10);
+    const cuffRoll = cyl(0.055, 0.059, 0.045, m.jeans, 16);
     at(cuffRoll, 0, -0.39, 0);
     knee.add(cuffRoll);
 
@@ -776,7 +812,6 @@ export function buildWorld() {
       map: grain,
       bumpMap: fabricBump,
       bumpScale: 0.018,
-      flatShading: true,
     }),
     clothDark: new THREE.MeshStandardMaterial({
       color: 0x2a313c,
@@ -784,28 +819,25 @@ export function buildWorld() {
       map: grain,
       bumpMap: fabricBump,
       bumpScale: 0.014,
-      flatShading: true,
     }),
     jeans: new THREE.MeshStandardMaterial({
-      color: 0x414d63,
+      color: 0x38445a,
       roughness: 1,
       map: grain,
       bumpMap: denimBump,
       bumpScale: 0.024,
-      flatShading: true,
     }),
     leather: new THREE.MeshStandardMaterial({ color: 0x2b211a, roughness: 0.7, bumpMap: grainFine, bumpScale: 0.01 }),
     rubber: new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.95, bumpMap: grainFine, bumpScale: 0.02 }),
     lace: new THREE.MeshStandardMaterial({ color: 0x8f9296, roughness: 0.85 }),
     shoe: new THREE.MeshStandardMaterial({ color: 0x191612, roughness: 0.75, bumpMap: grainFine, bumpScale: 0.012 }),
-    hair: new THREE.MeshStandardMaterial({ color: 0x1b1712, roughness: 0.9, flatShading: true }),
+    hair: new THREE.MeshStandardMaterial({ color: 0x251d16, roughness: 0.62 }),
     skin: new THREE.MeshStandardMaterial({
-      color: 0x9c7a5f,
-      roughness: 0.82,
+      color: 0xa8835f,
+      roughness: 0.7,
       map: grainFine,
       bumpMap: skinBump,
       bumpScale: 0.006,
-      flatShading: true,
     }),
     blind: new THREE.MeshStandardMaterial({
       color: 0xd9cdb4,
@@ -813,7 +845,6 @@ export function buildWorld() {
       map: grainFine,
       bumpMap: fabricBump,
       bumpScale: 0.012,
-      flatShading: true,
     }),
     blindFold: new THREE.MeshStandardMaterial({ color: 0xc3b699, roughness: 0.96, bumpMap: fabricBump, bumpScale: 0.014 }),
     cage: new THREE.MeshStandardMaterial({ color: 0xc9bfa6, roughness: 0.38, metalness: 0.55 }),
@@ -1478,11 +1509,11 @@ export function buildWorld() {
   cozinha.add(moonPatch);
 
   // ————————————————————————————————————————————— luz ————————————————————
-  const hemi = new THREE.HemisphereLight(0x2a3a52, 0x04050a, 0.42);
+  const hemi = new THREE.HemisphereLight(0x33445e, 0x05070c, 0.62);
   scene.add(hemi);
 
   // A whisper of ambient keeps the blacks from crushing into pure #000.
-  const ambient = new THREE.AmbientLight(0x1d2a3d, 0.5);
+  const ambient = new THREE.AmbientLight(0x22314a, 0.68);
   scene.add(ambient);
 
   /* Fill that rides with the camera: whatever the lens is pointed at catches a
@@ -1490,10 +1521,23 @@ export function buildWorld() {
   const fill = new THREE.PointLight(0xc2d6ee, 1.6, 8, 1.8);
   scene.add(fill);
 
+  /* The film is dark on purpose, but the actor still has to be readable: a soft
+     key that rides with the lens (positioned by the player each frame) models the
+     face, the folds of the hoodie and the hands without lighting the whole set. */
+  const key = new THREE.PointLight(0xffeedd, 2.6, 5.4, 2);
+  scene.add(key);
+
   // Rim light, repositioned shot by shot to peel the actor off the background.
   const rimLight = new THREE.DirectionalLight(0x93b6e6, 0);
   scene.add(rimLight);
   scene.add(rimLight.target);
+
+  /* A warm bounce parked between the lens and the actor. The set is dark on
+     purpose, but the body still needs a light that reads its shape: this one
+     lives inside the shot, so the walls stay in the dark while the chest, the
+     jaw and the knuckles get modelling. The player drives it every frame. */
+  const charFill = new THREE.PointLight(0xffcfae, 0, 2.2, 2);
+  scene.add(charFill);
 
   /* The moon sits outside the kitchen window, so the walls actually do their
      job: the beam only enters through the opening, and every other room falls
@@ -1538,6 +1582,24 @@ export function buildWorld() {
   broadcastMesh.visible = false;
   tvGroup.add(broadcastMesh);
 
+  /* Contact shadow: a soft dark patch under his feet. In the moonlit shots the
+     shadow map does this; in the black ones this is what keeps him planted. */
+  const contactShadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.9, 0.9),
+    new THREE.MeshBasicMaterial({
+      color: 0x000000,
+      alphaMap: glowTexture(),
+      transparent: true,
+      opacity: 0.62,
+      depthWrite: false,
+      fog: false,
+    }),
+  );
+  contactShadow.rotation.x = -Math.PI / 2;
+  at(contactShadow, 0, 0.012, 0);
+  contactShadow.visible = false;
+  scene.add(contactShadow);
+
   const character = buildCharacter(mat);
   character.root.visible = false;
   scene.add(character.root);
@@ -1548,6 +1610,7 @@ export function buildWorld() {
     scene,
     character,
     avatar: character,
+    contactShadow,
     mat,
     tv: {
       group: tvGroup,
@@ -1579,7 +1642,7 @@ export function buildWorld() {
       moonPatch,
     },
     dust,
-    lights: { hemi, ambient, moon, windowFill, fill, rim: rimLight },
+    lights: { hemi, ambient, moon, windowFill, fill, key, rim: rimLight, charFill },
     hud,
     reset() {
       character.root.visible = false;
@@ -1615,7 +1678,9 @@ export function buildWorld() {
       rimLight.position.set(0, 2, 0);
       rimLight.target.position.set(0, 1, 0);
       fill.intensity = 1.6;
-      ambient.intensity = 0.5;
+      key.intensity = 2.6;
+      ambient.intensity = 0.68;
+      charFill.intensity = 0;
       hallwayShaft.visible = true;
       salaShaft.visible = true;
       character.tails.rotation.set(0, 0, 0);
